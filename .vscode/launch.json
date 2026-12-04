@@ -1,0 +1,19 @@
+{
+    "version"                     : "0.2.0",
+    "configurations": 
+    [
+        {
+            "name"                : "Zephyr Debug",
+            "type"                : "cortex-debug",
+            "request"             : "launch",
+            "servertype"          : "openocd",
+            "executable"          : "${workspaceFolder}/build/zephyr/zephyr.elf",
+            "gdbPath"             : "D:/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb.exe",
+            "configFiles"         : ["D:/zephyrproject/zephyr/boards/st/stm32f4_disco/support/openocd.cfg"],
+            "rtos"                : "Zephyr",
+            "openOCDLaunchCommands": ["reset_config srst_only srst_nogate connect_assert_srst"],
+            "runToEntryPoint"     : "main",
+            "preLaunchTask"       : "Zephyr: derle"
+        }
+    ]
+}

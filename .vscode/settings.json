@@ -1,0 +1,16 @@
+{
+    "terminal.integrated.profiles.windows": {
+        "Zephyr cmd": {
+            "path": "C:\\Windows\\System32\\cmd.exe",
+            "args": ["/k", "D:\\zephyrproject\\.venv\\Scripts\\activate.bat"]
+        }
+    },
+
+    "terminal.integrated.defaultProfile.windows": "Zephyr cmd",
+
+    "terminal.integrated.env.windows": {
+        "ZEPHYR_BASE": "D:\\zephyrproject\\zephyr"
+    },
+
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json"
+}

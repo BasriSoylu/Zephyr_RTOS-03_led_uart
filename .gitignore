@@ -1,0 +1,5 @@
+# Derleme ciktisi: west build ile yeniden uretilir
+build/
+
+# Claude calisma notlari
+CLAUDE.md

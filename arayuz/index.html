@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STM32F407 Discovery · Zephyr UART Arayüzü</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --ink: #1d2330;
+    --ink-2: #5a6272;
+    --line: #dde1e8;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+    --kapali: #a9afba;
+    --kapali-bg: #eceef2;
+    --sari: #b88600;
+    --sari-bg: #fff4d1;
+    --yesil: #1f8a43;
+    --yesil-bg: #dcf3e3;
+    --kirmizi: #c23a3a;
+    --kirmizi-bg: #fbe1e1;
+
+    --pcb: #1f3a32;
+    --pcb-line: #2f5a4d;
+    --pcb-yazi: #cfe3da;
+    --pin: #c9a227;
+    --cip: #23262b;
+    --metal: #b9bec6;
+
+    --f-sync: #e3e7ee;
+    --f-boyut: #e2ecff;
+    --f-tip: #efe2ff;
+    --f-kaynak: #ffe8d6;
+    --f-veri-a: #e1f5e8;
+    --f-veri-b: #cdebd8;
+    --f-crc: #ffe0e0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b;
+      --panel: #1a1e26;
+      --ink: #e6e9ef;
+      --ink-2: #9aa3b2;
+      --line: #2b313c;
+      --kapali: #6b7280;
+      --kapali-bg: #232831;
+      --sari: #f0c040;
+      --sari-bg: #3a3014;
+      --yesil: #4cc777;
+      --yesil-bg: #16321f;
+      --kirmizi: #ff6b6b;
+      --kirmizi-bg: #3c1c1c;
+      --f-sync: #2a303a;
+      --f-boyut: #1e2c47;
+      --f-tip: #30244a;
+      --f-kaynak: #42301f;
+      --f-veri-a: #1b3526;
+      --f-veri-b: #234431;
+      --f-crc: #472323;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.45 system-ui, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+    padding: 14px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  header .alt { color: var(--ink-2); font-size: 12px; }
+  .bosluk { flex: 1; }
+  button {
+    font: inherit; padding: 7px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  }
+  button.ana { background: #2457d6; border-color: #2457d6; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .rozet {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px;
+    background: var(--kapali-bg); color: var(--ink-2);
+  }
+  .rozet::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--kapali); }
+  .rozet.yesil { background: var(--yesil-bg); color: var(--yesil); }
+  .rozet.yesil::before { background: var(--yesil); }
+  .rozet.sari { background: var(--sari-bg); color: var(--sari); }
+  .rozet.sari::before { background: var(--sari); }
+  .rozet.kirmizi { background: var(--kirmizi-bg); color: var(--kirmizi); }
+  .rozet.kirmizi::before { background: var(--kirmizi); }
+
+  main {
+    display: grid; gap: 16px; padding: 16px 20px 24px;
+    grid-template-columns: minmax(300px, 360px) 1fr;
+    grid-template-areas:
+      "kart blok"
+      "paket paket"
+      "konsol istatistik";
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kart" "blok" "paket" "istatistik" "konsol"; padding: 12px; }
+    #paketBolumu { overflow-x: auto; }
+  }
+  section {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; min-width: 0;
+  }
+  section h2 { font-size: 13px; margin: 0 0 10px; font-weight: 650; letter-spacing: .02em; }
+  section h2 small { font-weight: 400; color: var(--ink-2); margin-left: 6px; }
+  #kartBolumu { grid-area: kart; }
+  #blokBolumu { grid-area: blok; }
+  #paketBolumu { grid-area: paket; }
+  #konsolBolumu { grid-area: konsol; }
+  #istatistikBolumu { grid-area: istatistik; }
+
+  /* ---- Kart cizimi ---- */
+  #kart { width: 100%; height: auto; display: block; }
+  #kart text { font-family: system-ui, sans-serif; fill: var(--pcb-yazi); }
+  .led-govde { transition: fill .15s; }
+  .led-isik { opacity: 0; transition: opacity .15s; }
+  .led.acik .led-isik { opacity: 1; }
+  #ledYesil.acik .led-govde { fill: #8dffab; }
+  #ledTuruncu.acik .led-govde { fill: #ffc070; }
+  #ledKirmizi.acik .led-govde { fill: #ff8a8a; }
+  #ledMavi.acik .led-govde { fill: #8fc0ff; }
+  #ledCom.acik .led-govde { fill: #ff9a80; }
+  .harici { stroke: var(--pcb-yazi); stroke-dasharray: 3 2; stroke-opacity: .5; }
+  .pin-vurgu { fill: #ffd24a; }
+  .pin-vurgu.atis { animation: pinAtis .35s ease-out; }
+  @keyframes pinAtis { from { fill: #ffffff; } to { fill: #ffd24a; } }
+  .hat { stroke: #ffd24a; stroke-width: 2; stroke-dasharray: 4 6; fill: none; opacity: .35; }
+  .hat.akis { opacity: 1; animation: hatAkis .6s linear; }
+  @keyframes hatAkis { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+  .buton-ust { transition: transform .1s; }
+  .buton.basili .buton-ust { transform: translateY(2px); }
+  .bayat #kart { opacity: .55; }
+
+  /* ---- Blok semasi ---- */
+  .cekirdek {
+    display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
+    padding: 10px 12px; margin-bottom: 12px; border-radius: 8px;
+    background: var(--kapali-bg); border: 1px solid var(--line);
+  }
+  .cekirdek b { font-size: 14px; }
+  .cekirdek span { color: var(--ink-2); font-size: 12px; }
+  .veriyollari { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .veriyolu { border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .veriyolu h3 { margin: 0 0 6px; font-size: 12px; font-weight: 650; display: flex; justify-content: space-between; }
+  .veriyolu h3 span { color: var(--ink-2); font-weight: 400; font-family: var(--mono); }
+  .birimler { display: flex; flex-wrap: wrap; gap: 4px; }
+  .birim {
+    font: 11.5px/1 var(--mono); padding: 5px 6px; border-radius: 5px;
+    border: 1px solid var(--line); background: var(--kapali-bg); color: var(--kapali);
+    transition: background .25s, color .25s, border-color .25s;
+  }
+  .birim.sari { background: var(--sari-bg); color: var(--sari); border-color: var(--sari); }
+  .birim.yesil { background: var(--yesil-bg); color: var(--yesil); border-color: var(--yesil); }
+  .birim.kirmizi { background: var(--kirmizi-bg); color: var(--kirmizi); border-color: var(--kirmizi); }
+  .birim.akis { animation: birimAkis .5s ease-out; }
+  @keyframes birimAkis { from { box-shadow: 0 0 0 4px color-mix(in srgb, var(--yesil) 45%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
+  .bayat .birim { opacity: .45; }
+  .gosterge { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; font-size: 12px; color: var(--ink-2); }
+  .gosterge .birim { pointer-events: none; }
+
+  /* ---- Paket ---- */
+  .paket-ust { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink-2); font-size: 12px; margin-bottom: 8px; }
+  #hex { font: 13px/1.9 var(--mono); display: flex; flex-wrap: wrap; gap: 3px; }
+  #hex span { padding: 1px 4px; border-radius: 4px; }
+  .f-sync { background: var(--f-sync); }
+  .f-boyut { background: var(--f-boyut); }
+  .f-tip { background: var(--f-tip); }
+  .f-kaynak { background: var(--f-kaynak); }
+  .f-veri-a { background: var(--f-veri-a); }
+  .f-veri-b { background: var(--f-veri-b); }
+  .f-crc { background: var(--f-crc); }
+  .alan-gosterge { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; font-size: 11px; }
+  .alan-gosterge span { padding: 1px 6px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { text-align: left; padding: 5px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 500; }
+  td.mono { font-family: var(--mono); white-space: nowrap; }
+
+  /* ---- Konsol / istatistik ---- */
+  #konsol {
+    font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all;
+    background: var(--kapali-bg); border-radius: 8px; padding: 8px 10px;
+    height: 150px; overflow: auto; margin: 0;
+  }
+  .istatistik { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .sayac { background: var(--kapali-bg); border-radius: 8px; padding: 8px 10px; }
+  .sayac b { display: block; font: 600 18px/1.2 var(--mono); }
+  .sayac span { font-size: 11.5px; color: var(--ink-2); }
+  .sayac.hata b { color: var(--kirmizi); }
+  footer { padding: 0 20px 20px; color: var(--ink-2); font-size: 12px; }
+  .not { color: var(--ink-2); font-size: 12px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>STM32F407 Discovery · Zephyr UART Arayüzü</h1>
+    <div class="alt">USART2 · 115200 8N1 · PA2 (TX) / PA3 (RX) · USB-TTL</div>
+  </div>
+  <div class="bosluk"></div>
+  <span id="baglantiRozeti" class="rozet">Bağlı değil</span>
+  <span id="veriRozeti" class="rozet">Veri yok</span>
+  <button id="baglanDugmesi" class="ana">Bağlan</button>
+  <button id="demoDugmesi" title="Kart olmadan, aynı çözücüye üretilmiş paketler verir">Demo</button>
+</header>
+
+<main id="ana" class="bayat">
+
+  <section id="kartBolumu">
+    <h2>Kart <small>kart üstü birimler</small></h2>
+    <svg id="kart" viewBox="0 0 300 470" role="img" aria-label="STM32F407 Discovery kartının sade çizimi">
+      <defs>
+        <filter id="parlama" x="-100%" y="-100%" width="300%" height="300%">
+          <feGaussianBlur stdDeviation="5"/>
+        </filter>
+      </defs>
+
+      <!-- PCB -->
+      <rect x="10" y="12" width="280" height="446" rx="10" fill="var(--pcb)"/>
+      <circle cx="24" cy="26" r="5" fill="var(--bg)"/>
+      <circle cx="276" cy="26" r="5" fill="var(--bg)"/>
+      <circle cx="24" cy="444" r="5" fill="var(--bg)"/>
+      <circle cx="276" cy="444" r="5" fill="var(--bg)"/>
+
+      <!-- ST-LINK bolumu -->
+      <rect x="124" y="2" width="52" height="26" rx="3" fill="var(--metal)"/>
+      <text x="150" y="40" font-size="8" text-anchor="middle">USB · ST-LINK</text>
+      <rect x="128" y="52" width="44" height="44" rx="3" fill="var(--cip)"/>
+      <text x="150" y="78" font-size="7.5" text-anchor="middle">ST-LINK/V2</text>
+      <g class="led" id="ledCom">
+        <circle class="led-isik" cx="214" cy="60" r="9" fill="#ff5a3c" filter="url(#parlama)"/>
+        <circle class="led-govde" cx="214" cy="60" r="4" fill="#5a2a22"/>
+      </g>
+      <text x="224" y="63" font-size="7.5">LD1 COM</text>
+      <g class="led acik" id="ledPwr">
+        <circle class="led-isik" cx="214" cy="80" r="9" fill="#ff3b3b" filter="url(#parlama)"/>
+        <circle class="led-govde" cx="214" cy="80" r="4" fill="#ff3b3b"/>
+      </g>
+      <text x="224" y="83" font-size="7.5">LD2 PWR</text>
+      <line x1="44" y1="114" x2="256" y2="114" stroke="var(--pcb-line)" stroke-dasharray="5 4"/>
+
+      <!-- Pin baslıklari (temsili) -->
+      <g id="pinlerSol"></g>
+      <g id="pinlerSag"></g>
+      <text x="26" y="128" font-size="7.5">P1</text>
+      <text x="262" y="128" font-size="7.5">P2</text>
+
+      <!-- USB-TTL hatti: PA2 karttan cikar -->
+      <path id="hatTx" class="hat" d="M 18 199.5 H 2"/>
+      <path id="hatRx" class="hat" d="M 18 211.5 H 2"/>
+      <text x="44" y="202.5" font-size="8">PA2 → TX</text>
+      <text x="44" y="214.5" font-size="8">PA3 ← RX</text>
+
+      <!-- MCU -->
+      <g id="mcu">
+        <rect x="106" y="168" width="88" height="88" rx="4" fill="var(--cip)"/>
+        <g id="mcuPinleri" stroke="var(--metal)" stroke-width="1.3"></g>
+        <circle cx="116" cy="178" r="2.5" fill="#444a52"/>
+        <text x="150" y="208" font-size="9" text-anchor="middle" font-weight="600">STM32F407VG</text>
+        <text x="150" y="221" font-size="7.5" text-anchor="middle">Cortex-M4F · 168 MHz</text>
+      </g>
+      <rect x="212" y="186" width="22" height="10" rx="5" fill="var(--metal)"/>
+      <text x="223" y="208" font-size="7" text-anchor="middle">8 MHz</text>
+
+      <!-- Harici yongalar: durum bitleri henuz tanimli degil -->
+      <g>
+        <rect class="harici" x="202" y="276" width="30" height="30" rx="2" fill="var(--cip)"/>
+        <text x="217" y="318" font-size="7" text-anchor="middle">CS43L22</text>
+        <text x="217" y="327" font-size="6.5" text-anchor="middle" opacity=".7">ses DAC</text>
+        <title>CS43L22 ses DAC'ı (I2C1 + I2S3): durum biti henüz tanımlı değil</title>
+      </g>
+      <g>
+        <rect class="harici" x="60" y="284" width="18" height="14" rx="2" fill="var(--cip)"/>
+        <text x="69" y="310" font-size="7" text-anchor="middle">MP45DT02</text>
+        <text x="69" y="319" font-size="6.5" text-anchor="middle" opacity=".7">MEMS mik.</text>
+        <title>MP45DT02 MEMS mikrofon: durum biti henüz tanımlı değil</title>
+      </g>
+      <g>
+        <rect class="harici" x="141" y="333" width="18" height="18" rx="2" fill="var(--cip)"/>
+        <title>LIS3DSH ivmeölçer (SPI1): durum biti henüz tanımlı değil</title>
+      </g>
+      <text x="150" y="396" font-size="7" text-anchor="middle">LIS3DSH ivmeölçer</text>
+
+      <!-- Kullanici LED'leri (PD12..PD15) -->
+      <g class="led" id="ledTuruncu">
+        <circle class="led-isik" cx="150" cy="316" r="15" fill="#ff9a1f" filter="url(#parlama)"/>
+        <circle class="led-govde" cx="150" cy="316" r="5.5" fill="#5c3c16"/>
+        <title>LD3 turuncu · PD13</title>
+      </g>
+      <g class="led" id="ledYesil">
+        <circle class="led-isik" cx="124" cy="342" r="15" fill="#3dff6e" filter="url(#parlama)"/>
+        <circle class="led-govde" cx="124" cy="342" r="5.5" fill="#1e4a2a"/>
+        <title>LD4 yeşil · PD12</title>
+      </g>
+      <g class="led" id="ledKirmizi">
+        <circle class="led-isik" cx="176" cy="342" r="15" fill="#ff3b3b" filter="url(#parlama)"/>
+        <circle class="led-govde" cx="176" cy="342" r="5.5" fill="#5a1f1f"/>
+        <title>LD5 kırmızı · PD14</title>
+      </g>
+      <g class="led" id="ledMavi">
+        <circle class="led-isik" cx="150" cy="368" r="15" fill="#3d8bff" filter="url(#parlama)"/>
+        <circle class="led-govde" cx="150" cy="368" r="5.5" fill="#1d2f52"/>
+        <title>LD6 mavi · PD15</title>
+      </g>
+      <text x="150" y="303" font-size="7" text-anchor="middle">LD3</text>
+      <text x="106" y="345" font-size="7" text-anchor="middle">LD4</text>
+      <text x="194" y="345" font-size="7" text-anchor="middle">LD5</text>
+      <text x="168" y="371" font-size="7">LD6</text>
+
+      <!-- Butonlar -->
+      <g class="buton" id="butonUser">
+        <rect x="52" y="404" width="30" height="30" rx="3" fill="#3a3f46"/>
+        <circle class="buton-ust" cx="67" cy="419" r="10" fill="#2f6bff"/>
+        <title>B1 USER · PA0</title>
+      </g>
+      <text x="67" y="446" font-size="7.5" text-anchor="middle">USER (PA0)</text>
+      <g class="buton">
+        <rect x="218" y="404" width="30" height="30" rx="3" fill="#3a3f46"/>
+        <circle class="buton-ust" cx="233" cy="419" r="10" fill="#15171a"/>
+        <title>B2 RESET</title>
+      </g>
+      <text x="233" y="446" font-size="7.5" text-anchor="middle">RESET</text>
+
+      <!-- Alt kenar baglayicilari -->
+      <rect class="harici" x="136" y="440" width="28" height="18" rx="2" fill="var(--metal)"/>
+      <text x="150" y="434" font-size="7" text-anchor="middle">USB OTG FS</text>
+      <rect class="harici" x="196" y="446" width="16" height="14" rx="2" fill="var(--metal)"/>
+    </svg>
+    <p class="not">Çizim temsilidir; header'daki pin yerleri gerçek yerleşimi göstermez. Kesikli çerçeveli yongaların durum biti henüz protokolde yok.</p>
+  </section>
+
+  <section id="blokBolumu">
+    <h2>İç çevre birimleri <small>RCC saat bitleri + sürücü hazır bitleri</small></h2>
+    <div class="cekirdek">
+      <b>Cortex-M4F</b>
+      <span>168 MHz · FPU · NVIC · MPU</span>
+      <span>Flash 1 MB · SRAM 112 + 16 KB · CCM 64 KB</span>
+    </div>
+    <div id="veriyollari" class="veriyollari"></div>
+    <div class="gosterge">
+      <span><span class="birim">gri</span> saat kapalı</span>
+      <span><span class="birim sari">sarı</span> saat açık, sağlığı bilinmiyor</span>
+      <span><span class="birim yesil">yeşil</span> saat açık, sürücü hazır</span>
+      <span><span class="birim kirmizi">kırmızı</span> saat açık, sürücü hazır değil</span>
+    </div>
+  </section>
+
+  <section id="paketBolumu">
+    <h2>Son paket</h2>
+    <div class="paket-ust">
+      <span id="paketOzet">Henüz paket yok.</span>
+    </div>
+    <div id="hex"></div>
+    <div class="alan-gosterge">
+      <span class="f-sync">SYNC</span><span class="f-boyut">BOYUT</span><span class="f-tip">TIP</span>
+      <span class="f-kaynak">KAYNAK</span><span class="f-veri-a">VERI</span><span class="f-crc">CRC (önce düşük bayt)</span>
+    </div>
+    <table>
+      <thead><tr><th>Alan</th><th>Değer</th><th>Anlamı</th></tr></thead>
+      <tbody id="alanTablosu"></tbody>
+    </table>
+  </section>
+
+  <section id="konsolBolumu">
+    <h2>Konsol <small>paket dışında gelen metin (Zephyr açılış yazısı vb.)</small></h2>
+    <pre id="konsol"></pre>
+  </section>
+
+  <section id="istatistikBolumu">
+    <h2>İstatistik</h2>
+    <div class="istatistik">
+      <div class="sayac"><b id="sGecerli">0</b><span>geçerli paket</span></div>
+      <div class="sayac hata"><b id="sCrc">0</b><span>CRC hatası</span></div>
+      <div class="sayac hata"><b id="sBoyut">0</b><span>BOYUT sınır dışı</span></div>
+      <div class="sayac hata"><b id="sZaman">0</b><span>yarım paket (zaman aşımı)</span></div>
+      <div class="sayac hata"><b id="sTip">0</b><span>bilinmeyen TIP / BOYUT</span></div>
+      <div class="sayac"><b id="sAtlanan">0</b><span>paket dışı bayt</span></div>
+      <div class="sayac"><b id="sHam">0</b><span>toplam alınan bayt</span></div>
+      <div class="sayac"><b id="sAralik">–</b><span>paket aralığı (ms)</span></div>
+    </div>
+  </section>
+</main>
+
+<footer id="altBilgi"></footer>
+
+<script>
+"use strict";
+
+// ===================================================================
+// PROTOKOL (src/protokol.h ile ayni sozlesme)
+// | SYNC1 | SYNC2 | BOYUT | TIP | KAYNAK | VERI[BOYUT] | CRC_L | CRC_H |
+// CRC-16/KERMIT: crc16_ccitt(0x0000, ...) ; BOYUT..VERI sonu ; little-endian
+// ===================================================================
+// PROTOKOL-BASLA
+const PROTOKOL = {
+  SYNC1: 0xAA,
+  SYNC2: 0x55,
+  BASLIK_BOYUTU: 5,
+  CRC_BOYUTU: 2,
+  VERI_MAKS_BOYUT: 32,
+  CRC_BASLANGIC: 0x0000,
+  BAYT_ZAMAN_ASIMI_MS: 50,
+  TIP: { LED_KOMUT: 0x01, LED_DURUM: 0x02, CEVRESEL_DURUM: 0x03 },
+  KAYNAK: { PC: 0x01, KART: 0x02 },
+  BOYUT: { LED_KOMUT: 4, LED_DURUM: 4, CEVRESEL_DURUM: 28 },
+  // PROTOKOL_cevresel_idx_t
+  CEVRESEL_IDX: { AHB1ENR: 0, AHB2ENR: 4, AHB3ENR: 8, APB1ENR: 12, APB2ENR: 16, KART_USTU: 20, SURUCU: 24 },
+};
+
+// PROTOKOL_kart_ustu_t bit sirasi
+const KART_USTU_BITLERI = { led_yesil: 0, led_turuncu: 1, led_kirmizi: 2, led_mavi: 3, buton: 4 };
+
+// PROTOKOL_surucu_hazir_t bit sirasi -> hangi RCC bitinin sagligini anlatir
+const SURUCU_BITLERI = [
+  { bit: 0, ad: "usart2", reg: "apb1", rccBit: 17 },
+  { bit: 1, ad: "gpio_a", reg: "ahb1", rccBit: 0 },
+  { bit: 2, ad: "gpio_b", reg: "ahb1", rccBit: 1 },
+  { bit: 3, ad: "gpio_c", reg: "ahb1", rccBit: 2 },
+  { bit: 4, ad: "gpio_d", reg: "ahb1", rccBit: 3 },
+  { bit: 5, ad: "gpio_e", reg: "ahb1", rccBit: 4 },
+];
+
+function crc16Kermit(baytlar, bas, uzunluk) {
+  let crc = PROTOKOL.CRC_BASLANGIC;
+  for (let i = bas; i < bas + uzunluk; i++) {
+    crc ^= baytlar[i];
+    for (let k = 0; k < 8; k++) {
+      crc = (crc & 1) ? ((crc >>> 1) ^ 0x8408) : (crc >>> 1);
+    }
+  }
+  return crc & 0xFFFF;
+}
+
+function le32Oku(b, o) {
+  return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+}
+
+function le32Yaz(deger, b, o) {
+  b[o] = deger & 0xFF;
+  b[o + 1] = (deger >>> 8) & 0xFF;
+  b[o + 2] = (deger >>> 16) & 0xFF;
+  b[o + 3] = (deger >>> 24) & 0xFF;
+}
+
+// protokol_paket_olustur'un JS karsiligi (demo ve 4. adimdaki LED komutu icin)
+function paketOlustur(tip, kaynak, veri) {
+  const n = veri.length;
+  const b = new Uint8Array(PROTOKOL.BASLIK_BOYUTU + n + PROTOKOL.CRC_BOYUTU);
+  b[0] = PROTOKOL.SYNC1; b[1] = PROTOKOL.SYNC2; b[2] = n; b[3] = tip; b[4] = kaynak;
+  b.set(veri, PROTOKOL.BASLIK_BOYUTU);
+  const crc = crc16Kermit(b, 2, 3 + n);
+  b[PROTOKOL.BASLIK_BOYUTU + n] = crc & 0xFF;
+  b[PROTOKOL.BASLIK_BOYUTU + n + 1] = crc >>> 8;
+  return b;
+}
+
+// Bayt bayt durum makinesi: SYNC1 -> SYNC2 -> BOYUT -> TIP -> KAYNAK -> VERI -> CRC_L -> CRC_H
+class PaketCozucu {
+  constructor(olaylar) {
+    this.olaylar = olaylar;
+    this.sonBaytMs = -Infinity;
+    this.sifirla();
+  }
+  sifirla() {
+    this.durum = "SYNC1";
+    this.tampon = [];
+    this.boyut = 0;
+  }
+  besle(bayt, simdiMs) {
+    if (this.durum !== "SYNC1" && (simdiMs - this.sonBaytMs) > PROTOKOL.BAYT_ZAMAN_ASIMI_MS) {
+      this.olaylar.zamanAsimi?.(this.tampon.slice());
+      this.sifirla();
+    }
+    this.sonBaytMs = simdiMs;
+
+    switch (this.durum) {
+      case "SYNC1":
+        if (bayt === PROTOKOL.SYNC1) { this.tampon = [bayt]; this.durum = "SYNC2"; }
+        else { this.olaylar.paketDisi?.(bayt); }
+        break;
+      case "SYNC2":
+        if (bayt === PROTOKOL.SYNC2) { this.tampon.push(bayt); this.durum = "BOYUT"; }
+        else if (bayt === PROTOKOL.SYNC1) { this.olaylar.paketDisi?.(PROTOKOL.SYNC1); this.tampon = [bayt]; }
+        else { this.olaylar.paketDisi?.(PROTOKOL.SYNC1); this.olaylar.paketDisi?.(bayt); this.sifirla(); }
+        break;
+      case "BOYUT":
+        if (bayt <= PROTOKOL.VERI_MAKS_BOYUT) { this.boyut = bayt; this.tampon.push(bayt); this.durum = "TIP"; }
+        else { this.olaylar.boyutHatasi?.(bayt); this.sifirla(); }
+        break;
+      case "TIP":
+        this.tampon.push(bayt); this.durum = "KAYNAK";
+        break;
+      case "KAYNAK":
+        this.tampon.push(bayt); this.durum = (this.boyut > 0) ? "VERI" : "CRC_L";
+        break;
+      case "VERI":
+        this.tampon.push(bayt);
+        if (this.tampon.length === PROTOKOL.BASLIK_BOYUTU + this.boyut) { this.durum = "CRC_L"; }
+        break;
+      case "CRC_L":
+        this.tampon.push(bayt); this.durum = "CRC_H";
+        break;
+      case "CRC_H": {
+        this.tampon.push(bayt);
+        const t = this.tampon;
+        const n = this.boyut;
+        const hesap = crc16Kermit(t, 2, 3 + n);
+        const gelen = t[PROTOKOL.BASLIK_BOYUTU + n] | (t[PROTOKOL.BASLIK_BOYUTU + n + 1] << 8);
+        const ham = Uint8Array.from(t);
+        if (hesap === gelen) {
+          this.olaylar.paket?.({
+            ham, boyut: n, tip: t[3], kaynak: t[4],
+            veri: ham.subarray(PROTOKOL.BASLIK_BOYUTU, PROTOKOL.BASLIK_BOYUTU + n), crc: gelen,
+          });
+        } else {
+          this.olaylar.crcHatasi?.({ ham, hesap, gelen });
+        }
+        this.sifirla();
+        break;
+      }
+    }
+  }
+}
+
+// Cevresel durum VERI'sini (28 bayt) cozer; BOYUT kontrolu cagirana aittir
+function cevreselDurumCoz(veri) {
+  const I = PROTOKOL.CEVRESEL_IDX;
+  return {
+    ahb1: le32Oku(veri, I.AHB1ENR),
+    ahb2: le32Oku(veri, I.AHB2ENR),
+    ahb3: le32Oku(veri, I.AHB3ENR),
+    apb1: le32Oku(veri, I.APB1ENR),
+    apb2: le32Oku(veri, I.APB2ENR),
+    kartUstu: le32Oku(veri, I.KART_USTU),
+    surucu: le32Oku(veri, I.SURUCU),
+  };
+}
+// PROTOKOL-BITIS
+
+// ===================================================================
+// RCC bit -> birim eslemesi (RM0090, STM32F405/407; F415/417'ye ozel CRYP/HASH yok)
+// ===================================================================
+const VERIYOLLARI = [
+  { reg: "ahb1", ad: "AHB1", saat: "168 MHz", birimler: [
+    [0, "GPIOA"], [1, "GPIOB"], [2, "GPIOC"], [3, "GPIOD"], [4, "GPIOE"], [5, "GPIOF"], [6, "GPIOG"],
+    [7, "GPIOH"], [8, "GPIOI"], [12, "CRC"], [18, "BKPSRAM"], [20, "CCM RAM"], [21, "DMA1"], [22, "DMA2"],
+    [25, "ETH MAC"], [29, "USB OTG HS"] ] },
+  { reg: "ahb2", ad: "AHB2", saat: "168 MHz", birimler: [
+    [0, "DCMI kamera"], [6, "RNG"], [7, "USB OTG FS"] ] },
+  { reg: "ahb3", ad: "AHB3", saat: "168 MHz", birimler: [
+    [0, "FSMC"] ] },
+  { reg: "apb1", ad: "APB1", saat: "42 MHz", birimler: [
+    [0, "TIM2"], [1, "TIM3"], [2, "TIM4"], [3, "TIM5"], [4, "TIM6"], [5, "TIM7"], [6, "TIM12"], [7, "TIM13"],
+    [8, "TIM14"], [11, "WWDG"], [14, "SPI2"], [15, "SPI3"], [17, "USART2"], [18, "USART3"], [19, "UART4"],
+    [20, "UART5"], [21, "I2C1"], [22, "I2C2"], [23, "I2C3"], [25, "CAN1"], [26, "CAN2"], [28, "PWR"], [29, "DAC"] ] },
+  { reg: "apb2", ad: "APB2", saat: "84 MHz", birimler: [
+    [0, "TIM1"], [1, "TIM8"], [4, "USART1"], [5, "USART6"], [8, "ADC1"], [9, "ADC2"], [10, "ADC3"],
+    [11, "SDIO"], [12, "SPI1"], [14, "SYSCFG"], [16, "TIM9"], [17, "TIM10"], [18, "TIM11"] ] },
+];
+
+const YAZMAC_ADI = { ahb1: "AHB1ENR", ahb2: "AHB2ENR", ahb3: "AHB3ENR", apb1: "APB1ENR", apb2: "APB2ENR" };
+const BAYAT_SURESI_MS = 2500;
+
+// ===================================================================
+// Arayuz durumu
+// ===================================================================
+const $ = (id) => document.getElementById(id);
+const birimElemanlari = {};   // "apb1:17" -> eleman
+const sayac = { gecerli: 0, crc: 0, boyut: 0, zaman: 0, tip: 0, atlanan: 0, ham: 0 };
+let sonPaketMs = null;
+let oncekiPaketMs = null;
+let konsolMetni = "";
+
+function veriyollariniKur() {
+  const kap = $("veriyollari");
+  for (const vy of VERIYOLLARI) {
+    const kutu = document.createElement("div");
+    kutu.className = "veriyolu";
+    kutu.innerHTML = `<h3>${vy.ad} <span>${vy.saat} · RCC_${YAZMAC_ADI[vy.reg]}</span></h3>`;
+    const liste = document.createElement("div");
+    liste.className = "birimler";
+    for (const [bit, ad] of vy.birimler) {
+      const e = document.createElement("span");
+      e.className = "birim";
+      e.textContent = ad;
+      e.title = `${ad} · RCC_${YAZMAC_ADI[vy.reg]} bit ${bit}`;
+      liste.appendChild(e);
+      birimElemanlari[`${vy.reg}:${bit}`] = e;
+    }
+    kutu.appendChild(liste);
+    kap.appendChild(kutu);
+  }
+}
+
+function pinleriCiz() {
+  const ns = "http://www.w3.org/2000/svg";
+  const ciz = (grup, x0) => {
+    for (let i = 0; i < 25; i++) {
+      for (let s = 0; s < 2; s++) {
+        const r = document.createElementNS(ns, "rect");
+        r.setAttribute("x", x0 + s * 11); r.setAttribute("y", 136 + i * 12);
+        r.setAttribute("width", 7); r.setAttribute("height", 7); r.setAttribute("rx", 1);
+        r.setAttribute("fill", "var(--pin)");
+        grup.appendChild(r);
+      }
+    }
+  };
+  ciz($("pinlerSol"), 18);
+  ciz($("pinlerSag"), 264);
+  // PA2 / PA3: sol baslikta temsili iki pin (dis sira, 6. ve 7. pin)
+  const sol = $("pinlerSol").children;
+  sol[5 * 2].setAttribute("class", "pin-vurgu"); sol[5 * 2].id = "pinPa2";
+  sol[6 * 2].setAttribute("class", "pin-vurgu"); sol[6 * 2].id = "pinPa3";
+
+  // MCU bacaklari: her kenarda 12 tane
+  const mp = $("mcuPinleri");
+  for (let i = 0; i < 12; i++) {
+    const d = 112 + i * 6.8;          // ust/alt kenar boyunca x
+    const e = 174 + i * 6.8;          // sol/sag kenar boyunca y
+    const bacaklar = [[d, 168, d, 163], [d, 256, d, 261], [106, e, 101, e], [194, e, 199, e]];
+    for (const [x1, y1, x2, y2] of bacaklar) {
+      const l = document.createElementNS(ns, "line");
+      l.setAttribute("x1", x1); l.setAttribute("y1", y1);
+      l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+      mp.appendChild(l);
+    }
+  }
+}
+
+function bitAcik(deger, bit) { return ((deger >>> bit) & 1) === 1; }
+
+function cevreselDurumuGoster(d) {
+  const yazmaclar = { ahb1: d.ahb1, ahb2: d.ahb2, ahb3: d.ahb3, apb1: d.apb1, apb2: d.apb2 };
+
+  // Surucu bitlerini RCC bitlerine bagla
+  const saglik = {};
+  for (const s of SURUCU_BITLERI) { saglik[`${s.reg}:${s.rccBit}`] = { hazir: bitAcik(d.surucu, s.bit), ad: s.ad }; }
+
+  for (const vy of VERIYOLLARI) {
+    for (const [bit, ad] of vy.birimler) {
+      const anahtar = `${vy.reg}:${bit}`;
+      const e = birimElemanlari[anahtar];
+      const saatAcik = bitAcik(yazmaclar[vy.reg], bit);
+      const s = saglik[anahtar];
+      let sinif = "birim";
+      let aciklama = "saat kapalı";
+      if (saatAcik && s === undefined) { sinif += " sari"; aciklama = "saat açık, sağlığı bilinmiyor"; }
+      else if (saatAcik && s.hazir) { sinif += " yesil"; aciklama = `saat açık, sürücü hazır (${s.ad})`; }
+      else if (saatAcik && !s.hazir) { sinif += " kirmizi"; aciklama = `saat açık, sürücü HAZIR DEĞİL (${s.ad})`; }
+      e.className = sinif;
+      e.title = `${ad} · RCC_${YAZMAC_ADI[vy.reg]} bit ${bit} · ${aciklama}`;
+    }
+  }
+  kartUstunuGoster(d.kartUstu);
+}
+
+function kartUstunuGoster(kartUstu) {
+  const leds = [["ledYesil", "led_yesil"], ["ledTuruncu", "led_turuncu"], ["ledKirmizi", "led_kirmizi"], ["ledMavi", "led_mavi"]];
+  for (const [id, ad] of leds) { $(id).classList.toggle("acik", bitAcik(kartUstu, KART_USTU_BITLERI[ad])); }
+  $("butonUser").classList.toggle("basili", bitAcik(kartUstu, KART_USTU_BITLERI.buton));
+}
+
+function veriAkisiAnimasyonu() {
+  // Kartin TX'i (PA2) -> USB-TTL -> PC
+  for (const e of [$("hatTx"), $("pinPa2"), birimElemanlari["apb1:17"]]) {
+    const sinif = e.id === "hatTx" ? "akis" : (e.id === "pinPa2" ? "atis" : "akis");
+    e.classList.remove(sinif); void e.getBoundingClientRect(); e.classList.add(sinif);
+  }
+  const com = $("ledCom");
+  com.classList.add("acik");
+  clearTimeout(com._z); com._z = setTimeout(() => com.classList.remove("acik"), 120);
+}
+
+function hex2(b) { return b.toString(16).toUpperCase().padStart(2, "0"); }
+function hex8(v) { return "0x" + v.toString(16).toUpperCase().padStart(8, "0"); }
+
+function hexGoster(p) {
+  const kap = $("hex");
+  kap.textContent = "";
+  const n = p.boyut;
+  p.ham.forEach((b, i) => {
+    let sinif;
+    if (i < 2) sinif = "f-sync";
+    else if (i === 2) sinif = "f-boyut";
+    else if (i === 3) sinif = "f-tip";
+    else if (i === 4) sinif = "f-kaynak";
+    else if (i < 5 + n) sinif = (Math.floor((i - 5) / 4) % 2 === 0) ? "f-veri-a" : "f-veri-b";
+    else sinif = "f-crc";
+    const s = document.createElement("span");
+    s.className = sinif; s.textContent = hex2(b);
+    kap.appendChild(s);
+  });
+}
+
+function aktifBirimler(reg, deger) {
+  const vy = VERIYOLLARI.find((v) => v.reg === reg);
+  const adlar = vy.birimler.filter(([bit]) => bitAcik(deger, bit)).map(([, ad]) => ad);
+  return adlar.length ? adlar.join(", ") : "hiçbiri";
+}
+
+function alanTablosu(satirlar) {
+  const tb = $("alanTablosu");
+  tb.textContent = "";
+  for (const [alan, deger, anlam] of satirlar) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td></td><td class="mono"></td><td></td>`;
+    tr.children[0].textContent = alan; tr.children[1].textContent = deger; tr.children[2].textContent = anlam;
+    tb.appendChild(tr);
+  }
+}
+
+const TIP_ADI = { 1: "LED komut", 2: "LED durum", 3: "Çevresel durum" };
+const KAYNAK_ADI = { 1: "PC", 2: "kart" };
+
+function paketGeldi(p) {
+  const simdi = performance.now();
+  if (sonPaketMs !== null) oncekiPaketMs = sonPaketMs;
+  sonPaketMs = simdi;
+  if (oncekiPaketMs !== null) $("sAralik").textContent = Math.round(sonPaketMs - oncekiPaketMs);
+
+  const ortak = [
+    ["BOYUT", String(p.boyut), "VERI bayt sayısı"],
+    ["TIP", "0x" + hex2(p.tip), TIP_ADI[p.tip] ?? "bilinmiyor"],
+    ["KAYNAK", "0x" + hex2(p.kaynak), KAYNAK_ADI[p.kaynak] ?? "bilinmiyor"],
+  ];
+
+  if (p.tip === PROTOKOL.TIP.CEVRESEL_DURUM && p.boyut === PROTOKOL.BOYUT.CEVRESEL_DURUM) {
+    sayac.gecerli++;
+    const d = cevreselDurumCoz(p.veri);
+    cevreselDurumuGoster(d);
+    const ledler = ["yesil", "turuncu", "kirmizi", "mavi"].filter((r) => bitAcik(d.kartUstu, KART_USTU_BITLERI["led_" + r]));
+    const hazirlar = SURUCU_BITLERI.filter((s) => bitAcik(d.surucu, s.bit)).map((s) => s.ad);
+    alanTablosu([
+      ...ortak,
+      ["AHB1ENR", hex8(d.ahb1), aktifBirimler("ahb1", d.ahb1)],
+      ["AHB2ENR", hex8(d.ahb2), aktifBirimler("ahb2", d.ahb2)],
+      ["AHB3ENR", hex8(d.ahb3), aktifBirimler("ahb3", d.ahb3)],
+      ["APB1ENR", hex8(d.apb1), aktifBirimler("apb1", d.apb1)],
+      ["APB2ENR", hex8(d.apb2), aktifBirimler("apb2", d.apb2)],
+      ["kart üstü", hex8(d.kartUstu), (ledler.length ? "yanan LED: " + ledler.join(", ") : "tüm LED'ler sönük")
+                                      + (bitAcik(d.kartUstu, KART_USTU_BITLERI.buton) ? " · buton basılı" : "")],
+      ["sürücü hazır", hex8(d.surucu), hazirlar.length ? hazirlar.join(", ") : "hiçbiri"],
+      ["CRC", "0x" + p.crc.toString(16).toUpperCase().padStart(4, "0"), "CRC-16/KERMIT, tuttu"],
+    ]);
+  } else if (p.tip === PROTOKOL.TIP.LED_DURUM && p.boyut === PROTOKOL.BOYUT.LED_DURUM) {
+    sayac.gecerli++;
+    const k = le32Oku(p.veri, 0);
+    kartUstunuGoster(k);
+    alanTablosu([...ortak, ["kart üstü", hex8(k), "komuttan sonraki gerçek LED durumu"]]);
+  } else {
+    sayac.tip++;
+    alanTablosu([...ortak, ["", "", "TIP ya da BOYUT beklenenle uyuşmuyor; paket uygulanmadı"]]);
+  }
+
+  hexGoster(p);
+  $("paketOzet").textContent =
+    `${TIP_ADI[p.tip] ?? "TIP 0x" + hex2(p.tip)} · ${p.ham.length} bayt · kaynak: ${KAYNAK_ADI[p.kaynak] ?? "?"} · ${new Date().toLocaleTimeString("tr-TR")}`;
+  veriAkisiAnimasyonu();
+  sayaclariYaz();
+}
+
+function konsolaYaz(bayt) {
+  sayac.atlanan++;
+  if (bayt === 0x0D) return;
+  const karakter = (bayt === 0x0A || (bayt >= 0x20 && bayt < 0x7F)) ? String.fromCharCode(bayt) : `[${hex2(bayt)}]`;
+  konsolMetni = (konsolMetni + karakter).slice(-4000);
+  const k = $("konsol");
+  k.textContent = konsolMetni;
+  k.scrollTop = k.scrollHeight;
+}
+
+function sayaclariYaz() {
+  $("sGecerli").textContent = sayac.gecerli;
+  $("sCrc").textContent = sayac.crc;
+  $("sBoyut").textContent = sayac.boyut;
+  $("sZaman").textContent = sayac.zaman;
+  $("sTip").textContent = sayac.tip;
+  $("sAtlanan").textContent = sayac.atlanan;
+  $("sHam").textContent = sayac.ham;
+}
+
+const cozucu = new PaketCozucu({
+  paket: paketGeldi,
+  paketDisi: (b) => { konsolaYaz(b); },
+  crcHatasi: () => { sayac.crc++; sayaclariYaz(); },
+  boyutHatasi: () => { sayac.boyut++; sayaclariYaz(); },
+  zamanAsimi: () => { sayac.zaman++; sayaclariYaz(); },
+});
+
+function baytlariIsle(baytlar) {
+  const simdi = performance.now();
+  sayac.ham += baytlar.length;
+  for (const b of baytlar) cozucu.besle(b, simdi);
+  sayaclariYaz();
+}
+
+// Veri tazelik denetimi
+setInterval(() => {
+  const r = $("veriRozeti");
+  const ana = $("ana");
+  if (sonPaketMs === null) { r.className = "rozet"; r.textContent = "Veri yok"; ana.classList.add("bayat"); return; }
+  const yas = performance.now() - sonPaketMs;
+  if (yas < BAYAT_SURESI_MS) {
+    r.className = "rozet yesil"; r.textContent = `Son paket ${Math.round(yas)} ms önce`; ana.classList.remove("bayat");
+  } else {
+    r.className = "rozet sari"; r.textContent = `${(yas / 1000).toFixed(1)} sn'dir paket yok`; ana.classList.add("bayat");
+  }
+}, 200);
+
+// ===================================================================
+// Web Serial
+// ===================================================================
+let port = null;
+let okuyucu = null;
+let kapatiliyor = false;
+
+function baglantiDurumu(metin, sinif) {
+  const r = $("baglantiRozeti");
+  r.textContent = metin; r.className = "rozet " + (sinif || "");
+}
+
+async function baglan() {
+  if (!("serial" in navigator)) {
+    baglantiDurumu("Web Serial yok", "kirmizi");
+    alert("Bu tarayıcıda Web Serial API yok.\n\nChrome ya da Edge kullan. Dosyayı çift tıklayınca çalışmazsa, arayuz klasöründe\n  python -m http.server 8000\nçalıştırıp http://localhost:8000 adresini aç.");
+    return;
+  }
+  try {
+    demoyuDurdur();
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: "none" });
+    kapatiliyor = false;
+    baglantiDurumu("Bağlı · 115200", "yesil");
+    $("baglanDugmesi").textContent = "Bağlantıyı kes";
+    $("demoDugmesi").disabled = true;
+    okumaDongusu();
+  } catch (e) {
+    if (e.name !== "NotFoundError") { baglantiDurumu("Bağlanamadı", "kirmizi"); console.error(e); }
+    port = null;
+  }
+}
+
+async function okumaDongusu() {
+  while (port && port.readable && !kapatiliyor) {
+    okuyucu = port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await okuyucu.read();
+        if (done) break;
+        if (value) baytlariIsle(value);
+      }
+    } catch (e) {
+      // Hat hatasi (or. framing) okumayi keser; dongu yeni okuyucuyla devam eder
+      console.warn("Okuma hatası:", e);
+    } finally {
+      okuyucu.releaseLock();
+      okuyucu = null;
+    }
+  }
+}
+
+async function baglantiyiKes() {
+  kapatiliyor = true;
+  try { if (okuyucu) await okuyucu.cancel(); } catch (e) { /* zaten kapali */ }
+  try { if (port) await port.close(); } catch (e) { /* zaten kapali */ }
+  port = null;
+  baglantiDurumu("Bağlı değil", "");
+  $("baglanDugmesi").textContent = "Bağlan";
+  $("demoDugmesi").disabled = false;
+}
+
+$("baglanDugmesi").addEventListener("click", () => (port ? baglantiyiKes() : baglan()));
+if ("serial" in navigator) {
+  navigator.serial.addEventListener("disconnect", (e) => {
+    if (port && e.target === port) { baglantiyiKes(); baglantiDurumu("Kablo çıkarıldı", "sari"); }
+  });
+}
+
+// ===================================================================
+// Demo: kart olmadan ayni cozucuyu besler (gercek karttan alinan RCC degerleriyle)
+// ===================================================================
+let demoZamanlayici = null;
+let demoSayac = 0;
+
+function demoPaketi() {
+  const veri = new Uint8Array(PROTOKOL.BOYUT.CEVRESEL_DURUM);
+  const I = PROTOKOL.CEVRESEL_IDX;
+  le32Yaz(0x001001FF, veri, I.AHB1ENR);
+  le32Yaz(0x00000000, veri, I.AHB2ENR);
+  le32Yaz(0x00000000, veri, I.AHB3ENR);
+  le32Yaz(0x10020000, veri, I.APB1ENR);
+  le32Yaz(0x00004000, veri, I.APB2ENR);
+  le32Yaz(demoSayac % 2, veri, I.KART_USTU);          // yesil LED her saniye degisir
+  le32Yaz(0x0000003F, veri, I.SURUCU);
+  demoSayac++;
+  return paketOlustur(PROTOKOL.TIP.CEVRESEL_DURUM, PROTOKOL.KAYNAK.KART, veri);
+}
+
+function demoyuBaslat() {
+  baytlariIsle(new TextEncoder().encode("*** Booting Zephyr OS build v4.5.0 ***\r\n"));
+  baytlariIsle(demoPaketi());
+  demoZamanlayici = setInterval(() => baytlariIsle(demoPaketi()), 1000);
+  $("demoDugmesi").textContent = "Demoyu durdur";
+  baglantiDurumu("Demo", "sari");
+}
+
+function demoyuDurdur() {
+  if (demoZamanlayici) clearInterval(demoZamanlayici);
+  demoZamanlayici = null;
+  $("demoDugmesi").textContent = "Demo";
+  if (!port) baglantiDurumu("Bağlı değil", "");
+}
+
+$("demoDugmesi").addEventListener("click", () => (demoZamanlayici ? demoyuDurdur() : demoyuBaslat()));
+
+// ===================================================================
+// Acilis oz-testi: CRC ve cozucu kartin gercek paketiyle dogrulanir
+// ===================================================================
+function ozTest() {
+  const sonuc = [];
+  const kontrol = crc16Kermit(new TextEncoder().encode("123456789"), 0, 9);
+  sonuc.push(kontrol === 0x2189);
+  const kartPaketi = [
+    "aa551c0302ff01100000000000000000000000021000400000010000003f000000c3c3",
+    "aa551c0302ff01100000000000000000000000021000400000000000003f0000007c42",
+  ];
+  for (const h of kartPaketi) {
+    const b = Uint8Array.from(h.match(/../g).map((x) => parseInt(x, 16)));
+    let bulunan = null;
+    const c = new PaketCozucu({ paket: (p) => { bulunan = p; } });
+    for (const x of b) c.besle(x, 0);
+    sonuc.push(bulunan !== null && cevreselDurumCoz(bulunan.veri).surucu === 0x3F);
+  }
+  const gecti = sonuc.every(Boolean);
+  $("altBilgi").textContent = gecti
+    ? "Protokol öz-testi geçti: CRC-16/KERMIT (\"123456789\" = 0x2189) ve karttan alınmış iki paket doğru çözüldü."
+    : "Protokol öz-testi BAŞARISIZ: CRC ya da çözücü kartla uyuşmuyor.";
+}
+
+veriyollariniKur();
+pinleriCiz();
+sayaclariYaz();
+ozTest();
+</script>
+</body>
+</html>
