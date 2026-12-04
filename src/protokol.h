@@ -43,7 +43,7 @@ typedef enum
 {
     PROTOKOL_TIP_LED_KOMUT      = 0x01,    /* PC -> kart */
     PROTOKOL_TIP_LED_DURUM      = 0x02,    /* kart -> PC, komuta cevap */
-    PROTOKOL_TIP_CEVRESEL_DURUM = 0x03     /* kart -> PC, saniyede bir */
+    PROTOKOL_TIP_CEVRESEL_DURUM = 0x03     /* kart -> PC, 100 ms'de bir */
 } PROTOKOL_tip_t;
 
 typedef enum
