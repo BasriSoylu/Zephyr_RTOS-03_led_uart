@@ -99,7 +99,7 @@ Param[1]: Doldurulacak cevresel durum
 Return  : 0 basari, -EINVAL p_durum NULL ise
 Note    : RCC saat yazmaclarini, LED pinlerini ve surucu hazir durumlarini toplar.
 =====================================================================*/
-int cevresel_durum_topla(PROTOKOL_cevresel_durum_t *p_durum)
+int cevresel_durum_topla(cevresel_bilgi_paketi_t *p_durum)
 {
     int geri_donus_degeri_s32 = 0;
 

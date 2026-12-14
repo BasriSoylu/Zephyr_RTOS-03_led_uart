@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.20.0)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(03_led_uart)
-target_sources(app PRIVATE src/main.c src/protokol.c src/cevresel.c)
+target_sources(app PRIVATE
+    src/main.c
+    src/protokol.c
+    src/cevresel.c
+    src/led_kontrol.c
+    src/haberlesme_yoneticisi.c
+)

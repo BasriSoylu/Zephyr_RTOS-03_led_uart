@@ -1,3 +1,39 @@
+#define MAJOR   0
+#define MINOR   2
+#define BUILD   0
+
+#define YAZILIM_VERSIYONU = MAJOR + '.' + MINOR + '.' + BUILD;
+
+/*******************************************************************
+ * Versiyon       : v0.2.0
+ * Branch         : main
+ * Kullanilan SDK : Zephyr RTOS v4.5.0 (Zephyr SDK 1.0.1)
+ * Kullanilan IDE : Visual Studio Code
+ *=================================================================
+* Yazar           : Hasan Basri SOYLU
+* Tarih           : 14.12.2026
+*==================================================================
+* Aciklama        : - Dort LED arayuzden ayri ayri yakilip sonduruluyor.
+*                   - Paket yapisi (protokol.h) ile VERI icerikleri
+*                     (paket_icerikleri.h) ayrildi.
+*                   - Paket cozucu kanal yapisina (PROTOKOL_kanal_t)
+*                     tasindi; her UART kendi cozucusunu tutabiliyor.
+*                   - Gelen paketler tablo tabanli haberlesme
+*                     yoneticisiyle tipine gore isleyicisine
+*                     yonlendiriliyor.
+*                   - LED komutuna kabul edilen bitlerle LED durum
+*                     cevabi (TIP 0x02) donuluyor.
+*                   - LED kodu led_kontrol modulune, thread stack,
+*                     oncelik ve periyot ayarlari gorev_konf.h'ye
+*                     tasindi.
+*                   - CONFIG_INIT_STACKS ile stack kullanimi
+*                     olculebilir oldu.
+*                   - Arayuze thread bellek yerlesimini gosteren
+*                     Hafiza sekmesi eklendi (kart tarafi henuz veri
+*                     gondermiyor).
+*                   - Cevresel durum periyodu 250 ms.
+*******************************************************************/
+
 /*******************************************************************
  * Versiyon       : v0.1.1
  * Branch         : main

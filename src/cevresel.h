@@ -8,8 +8,8 @@ Note    : Kartin cevresel durumunu donanimdan toplayan modul.
 #ifndef CEVRESEL_H
 #define CEVRESEL_H
 
-#include "protokol.h"
+#include "paket_icerikleri.h"
 
-int cevresel_durum_topla(PROTOKOL_cevresel_durum_t *p_durum);
+int cevresel_durum_topla(cevresel_bilgi_paketi_t *p_durum);
 
 #endif /* CEVRESEL_H */

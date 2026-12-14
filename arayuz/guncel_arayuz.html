@@ -406,6 +406,113 @@ body.is-stale .banner{display:block;animation:fadeIn .3s ease-out both}
 #app.stale .pk-body .pkt,#app.stale .meaning{filter:saturate(.2);opacity:.55}
 #app.stale .tap,#app.stale .busflow{animation-play-state:paused}
 
+/* =====================================================================
+   GÖRÜNÜM SEKMESİ (Kart | Hafıza)
+   ===================================================================== */
+.viewsw{display:flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);margin-left:10px}
+.vs{border:0;background:transparent;padding:5px 12px;border-radius:7px;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--text);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.vs:hover{background:var(--panel)}
+.vs[aria-selected="true"]{background:var(--panel);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent),0 1px 4px rgba(0,0,0,.12)}
+.vs:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.vs .vs-n{min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--panel2);border:1px solid var(--border);font:800 10.5px/15px var(--sans);text-align:center;color:var(--text)}
+.vs .vs-n:empty{display:none}
+.work{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
+.stage[hidden],.mem-page[hidden]{display:none!important}
+
+/* =====================================================================
+   HAFIZA SAYFASI: solda Flash/SRAM kolonları, sağda görev kartları
+   ===================================================================== */
+.mem-page{flex:1}
+.mem-page .ph{flex-wrap:wrap;row-gap:4px}
+.msrc{font-size:11px;font-weight:650;color:var(--muted);white-space:nowrap}
+.msrc.board{color:var(--ok)}
+.mem-sum{gap:6px;flex-wrap:wrap}
+.msum{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border:1px solid var(--border);border-radius:999px;background:var(--panel2);font-size:11.5px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+.msum .mb{width:46px;height:6px;border-radius:3px;background:var(--off-f);border:1px solid var(--line);overflow:hidden;display:inline-block}
+.msum .mb i{display:block;height:100%;background:var(--accent)}
+.mp-body{flex:1;min-height:0;display:flex;gap:14px;padding:10px 12px 12px;transition:filter .6s,opacity .6s}
+.mem-page.mstale .mp-body{filter:saturate(.25);opacity:.6}
+
+/* --- Kolonlar --- */
+.mp-maps{flex:0 0 auto;display:flex;gap:18px;min-height:0}
+.mp-col{display:flex;flex-direction:column;min-height:0;width:250px}
+.mp-ct{font-size:13px;font-weight:800;margin:0 0 6px 92px;white-space:nowrap}
+.mp-ct small{font-weight:600;color:var(--muted);font-size:11.5px;margin-left:4px}
+.mp-ct em{display:block;font-style:normal;font-weight:600;font-size:10.5px;color:var(--muted)}
+.mp-stack{flex:1;min-height:0;display:flex;flex-direction:column-reverse;padding-left:92px;overflow-y:auto;overflow-x:visible;scrollbar-width:thin}
+.seg{--c:var(--f-sync);position:relative;flex:var(--g,1) 0 0;min-height:24px;border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);border-top-width:0;background:color-mix(in srgb,var(--c) 12%,var(--panel));display:flex;flex-direction:column;justify-content:center;gap:2px;padding:3px 8px;cursor:default;transition:opacity .25s,box-shadow .2s}
+.seg:last-child{border-top-width:1.5px;border-radius:7px 7px 0 0}
+.seg:first-child{border-radius:0 0 7px 7px}
+.seg:only-child{border-radius:7px}
+.seg .sl{display:flex;align-items:baseline;gap:6px;font-size:11.5px;font-weight:750;white-space:nowrap;position:relative;z-index:1}
+.seg .sl b{font-weight:800;overflow:hidden;text-overflow:ellipsis}
+.seg .sl span{margin-left:auto;font:650 10.5px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.seg .sd{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
+.seg[data-a]::before{content:attr(data-a);position:absolute;left:-92px;bottom:-1px;font:600 10px var(--mono);color:var(--muted);white-space:nowrap}
+.seg .clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.seg .sl,.seg .sd{min-width:0}
+.seg.guard{min-height:5px;flex-grow:0;flex-basis:5px;padding:0;background:repeating-linear-gradient(45deg,var(--line) 0 2px,transparent 2px 5px);border-color:var(--line)}
+.seg.free{flex:0 0 52px;min-height:52px;border-style:dashed;border-color:var(--line);background:repeating-linear-gradient(-45deg,var(--panel2) 0 7px,color-mix(in srgb,var(--line) 45%,var(--panel2)) 7px 9px)}
+.seg.free .sl{color:var(--muted)}
+.s-vec{--c:var(--f-crc)} .s-text{--c:var(--accent)} .s-ro{--c:var(--f-src)} .s-init{--c:var(--f-data)}
+.s-data{--c:var(--f-data)} .s-bss{--c:var(--f-src)} .s-noinit{--c:var(--f-sync)} .s-isr{--c:var(--err)}
+.seg.s-stk{--c:var(--tc)}
+.seg.s-stk .fill{position:absolute;left:0;right:0;top:0;height:0;background:color-mix(in srgb,var(--tc) 42%,transparent);border-bottom:2px solid var(--tc);transition:height .6s cubic-bezier(.3,.7,.2,1)}
+.seg.s-stk.hot .fill{background:color-mix(in srgb,var(--err) 40%,transparent);border-bottom-color:var(--err)}
+.dots{display:flex;flex-wrap:wrap;gap:3px;align-items:center;position:relative;z-index:1}
+.dots i{width:10px;height:10px;border-radius:3px;background:var(--tc);display:inline-block;box-shadow:0 0 0 1.5px var(--panel)}
+.dots small{font-size:10px;color:var(--muted);margin-left:3px}
+.mp-col .seg[data-th],.dots i[data-th]{cursor:pointer}
+.mem-page.focus .seg[data-th]:not(.on),.mem-page.focus .dots i[data-th]:not(.on){opacity:.22}
+.mem-page.focus .seg.on{box-shadow:0 0 0 2px var(--tc)}
+.mem-page.focus .dots i.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--tc)}
+
+/* --- Görev kartları --- */
+.mp-right{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
+.mp-help{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)}
+.mp-help b{font-weight:750}
+.mp-help .hk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.mp-help .hk i{width:11px;height:11px;border-radius:3px;display:inline-block;background:var(--c);border:1.5px solid color-mix(in srgb,var(--c) 70%,#000)}
+.mp-tasks{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));align-content:start;gap:10px;scrollbar-width:thin;padding:2px}
+.tcard{--tc:var(--accent);border:1px solid var(--border);border-top:4px solid var(--tc);border-radius:11px;padding:9px 11px 10px;background:var(--panel2);display:flex;flex-direction:column;gap:7px;cursor:pointer;transition:border-color .15s,box-shadow .15s,opacity .3s,transform .3s}
+.tcard:hover{border-color:color-mix(in srgb,var(--tc) 60%,var(--border));border-top-color:var(--tc)}
+.tcard.on{border-color:var(--tc);box-shadow:0 0 0 2px color-mix(in srgb,var(--tc) 35%,transparent)}
+.tcard:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tcard.new{animation:tIn .5s cubic-bezier(.3,.7,.2,1) both}
+.tcard.out{opacity:0;transform:scale(.94)}
+@keyframes tIn{from{transform:translateY(10px) scale(.97);opacity:0;box-shadow:0 0 0 6px color-mix(in srgb,var(--tc) 40%,transparent)}}
+.tcard .r1{display:flex;align-items:center;gap:7px;min-width:0}
+.tcard .nm{font:800 14px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .ch{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid var(--border);white-space:nowrap;background:var(--panel)}
+.tcard .ch.s1{color:var(--accent);border-color:var(--accent)} .tcard .ch.s2{color:var(--ok);border-color:var(--ok)} .tcard .ch.s3{color:var(--muted)} .tcard .ch.s4{color:var(--unk);border-color:var(--unk)}
+.tcard .r1 .pr{margin-left:auto}
+.tcard .lv{width:8px;height:8px;border-radius:50%;background:var(--off);flex:none}
+.tcard .lv.blink{animation:lvBlink .5s ease-out}
+@keyframes lvBlink{from{background:var(--tc);box-shadow:0 0 0 4px color-mix(in srgb,var(--tc) 30%,transparent)}}
+.tcard .su{display:flex;flex-direction:column;gap:3px}
+.tcard .su .t{display:flex;justify-content:space-between;font-size:11.5px;font-weight:650}
+.tcard .su .t span{font:700 11.5px var(--mono);font-variant-numeric:tabular-nums}
+.tcard .ub{position:relative;height:10px;border-radius:5px;background:color-mix(in srgb,var(--tc) 13%,var(--panel));border:1px solid color-mix(in srgb,var(--tc) 45%,transparent);overflow:hidden}
+.tcard .ub i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--tc);transition:width .6s cubic-bezier(.3,.7,.2,1)}
+.tcard .ub.hot i{background:var(--err)}
+.tcard .su .na{font-size:11px;color:var(--muted)}
+.tcard .wh{display:grid;grid-template-columns:auto auto 1fr auto;gap:3px 9px;align-items:baseline;font-size:11.5px}
+.tcard .wh .k{font-weight:750}
+.tcard .wh .m{font-size:10px;font-weight:800;padding:0 5px;border-radius:4px;color:#fff;background:var(--c)}
+.tcard .wh .m.fl{--c:var(--accent)} .tcard .wh .m.ram{--c:var(--f-src)}
+.tcard .wh code{font:600 11px var(--mono);white-space:nowrap}
+.tcard .wh .z{font:600 10.5px var(--mono);color:var(--muted);text-align:right;white-space:nowrap}
+.m-empty{grid-column:1/-1;border:1px dashed var(--border);border-radius:11px;padding:18px;font-size:12.5px;text-align:center;color:var(--text);line-height:1.5}
+.m-empty small{display:block;color:var(--muted);margin-top:4px}
+@media (max-width:1199px){
+  .work{flex:none}
+  .mem-page{flex:none}
+  .mp-body{flex-direction:column}
+  .mp-maps{flex-wrap:wrap}
+  .mp-col{height:560px}
+  .mp-tasks{overflow:visible}
+}
+
 /* Hareket azaltma: sürekli akış ve geçişler durur, bilgi renk/durumla verilir */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.001ms!important}
@@ -424,6 +531,10 @@ body.is-stale .banner{display:block;animation:fadeIn .3s ease-out both}
     <div>
       <h1>UART üzerinden kartla haberleşme</h1>
     </div>
+  </div>
+  <div class="viewsw" role="tablist" aria-label="Görünüm">
+    <button class="vs" role="tab" data-view="board" aria-selected="true" title="Kart ve blok şeması (4 ile geçiş)">Kart</button>
+    <button class="vs" role="tab" data-view="mem" aria-selected="false" title="Görevlerin bellek kullanımı (4 ile geçiş)">Hafıza<span class="vs-n" id="memCount"></span></button>
   </div>
   <div class="pills">
     <span id="connPill" class="pill">Bağlı değil</span>
@@ -445,6 +556,7 @@ body.is-stale .banner{display:block;animation:fadeIn .3s ease-out both}
 </header>
 
 <main id="app" class="nodata stale">
+  <div class="work">
   <div class="stage">
     <section class="view board-view cmd-on" id="boardPanel">
       <div class="ph"><h2>Kart</h2><span class="tag-demo" id="boardSub"></span>
@@ -470,6 +582,30 @@ body.is-stale .banner{display:block;animation:fadeIn .3s ease-out both}
       </div>
       <div class="banner" id="staleBanner">⚠ 2,5 s'dir paket gelmedi: değerler bayat</div>
       <div class="diagram-wrap"><svg id="blockSvg" viewBox="0 0 800 796" role="img" aria-label="STM32F407 blok şeması: çekirdek, AHB veriyolu matrisi, AHB/APB veriyolları ve çevre birimleri"></svg></div>
+    </section>
+  </div>
+    <section class="view mem-page" id="memView" hidden>
+      <div class="ph">
+        <h2>Hafıza</h2>
+        <span class="msrc" id="memSrc"></span>
+        <div class="right mem-sum" id="memSum"></div>
+      </div>
+      <div class="mp-body">
+        <div class="mp-maps">
+          <div class="mp-col"><div class="mp-ct">Flash<small>1 MB</small><em>Program ve sabitler</em></div><div class="mp-stack" id="memFlash"></div></div>
+          <div class="mp-col"><div class="mp-ct">SRAM<small>128 KB</small><em>Değişkenler ve yığınlar</em></div><div class="mp-stack" id="memRam"></div></div>
+        </div>
+        <div class="mp-right">
+          <div class="mp-help">
+            <span>Her görev belleğin <b>üç yerinde</b> durur:</span>
+            <span class="hk"><i style="--c:var(--accent)"></i><b>Kod</b> Flash'ta</span>
+            <span class="hk"><i style="--c:var(--f-src)"></i><b>TCB</b> (struct k_thread) RAM'de, bss içinde</span>
+            <span class="hk"><i style="--c:var(--f-sync)"></i><b>Yığın</b> RAM'de, noinit içinde</span>
+            <span style="color:var(--muted)">Bir karta ya da dilime gel: o görevin parçaları vurgulanır.</span>
+          </div>
+          <div class="mp-tasks" id="memList" aria-label="Görevler"></div>
+        </div>
+      </div>
     </section>
   </div>
   <aside class="dock" id="dock" aria-label="Paneller">
@@ -531,10 +667,10 @@ body.is-stale .banner{display:block;animation:fadeIn .3s ease-out both}
    1) PROTOKOL — saf fonksiyonlar, DOM'a dokunmaz
    ##################################################################### */
 const Protocol = (() => {
-  const SYNC1 = 0xAA, SYNC2 = 0x55, MAX_LEN = 32, STATUS_LEN = 28;
-  const TYPE = { LED_CMD: 0x01, LED_STATE: 0x02, STATUS: 0x03 };
+  const SYNC1 = 0xAA, SYNC2 = 0x55, MAX_LEN = 32, STATUS_LEN = 28, TASK_LEN = 32, LAYOUT_LEN = 32;
+  const TYPE = { LED_CMD: 0x01, LED_STATE: 0x02, STATUS: 0x03, TASK: 0x04, LAYOUT: 0x05 };
   const SRC = { PC: 0x01, BOARD: 0x02 };
-  const TYPE_NAMES = { 1: 'LED komut', 2: 'LED durum', 3: 'çevresel durum' };
+  const TYPE_NAMES = { 1: 'LED komut', 2: 'LED durum', 3: 'çevresel durum', 4: 'görev bilgisi', 5: 'bellek düzeni' };
   const SRC_NAMES = { 1: 'PC', 2: 'kart' };
 
   const toBytes = x => (typeof x === 'string' ? new TextEncoder().encode(x) : x);
@@ -577,6 +713,47 @@ const Protocol = (() => {
     return o;
   }
   const parseU32 = data => (data && data.length === 4 ? u32le(data, 0) : null);
+
+  /* TIP 0x04 görev bilgisi (kart → PC, 32 bayt, sayılar little-endian)
+     0 no · 1 toplam · 2 öncelik (int8) · 3 durum · 4 yığın başı · 8 yığın boyu
+     · 12 boş yığın (0xFFFFFFFF = bilinmiyor) · 16 struct k_thread adresi · 20 giriş fonksiyonu · 24..31 ad (ASCII, sonu 0) */
+  const TASK_STATES = ['bilinmiyor', 'hazır', 'çalışıyor', 'bekliyor', 'askıda'];
+  const UNUSED_UNKNOWN = 0xFFFFFFFF;
+  function buildTask(t) {
+    const name = new TextEncoder().encode(String(t.name || '')).slice(0, 8);
+    const d = [t.idx & 0xFF, t.total & 0xFF, t.prio & 0xFF, t.state & 0xFF,
+      ...u32leBytes(t.stackStart >>> 0), ...u32leBytes(t.stackSize >>> 0),
+      ...u32leBytes(t.unused === null || t.unused === undefined ? UNUSED_UNKNOWN : t.unused >>> 0),
+      ...u32leBytes(t.tcb >>> 0), ...u32leBytes(t.entry >>> 0)];
+    for (let i = 0; i < 8; i++) d.push(name[i] || 0);
+    return buildPacket(TYPE.TASK, SRC.BOARD, d);
+  }
+  function parseTask(data) {
+    if (!data || data.length !== TASK_LEN) return null;
+    let end = 24; while (end < 32 && data[end] !== 0) end++;
+    const unused = u32le(data, 12);
+    return {
+      idx: data[0], total: data[1], prio: (data[2] << 24) >> 24, state: data[3],
+      stackStart: u32le(data, 4), stackSize: u32le(data, 8), unused: unused === UNUSED_UNKNOWN ? null : unused,
+      tcb: u32le(data, 16), entry: u32le(data, 20),
+      name: String.fromCharCode(...data.slice(24, end)).replace(/[^\x20-\x7e]/g, '?'),
+    };
+  }
+  /* TIP 0x05 bellek düzeni (kart → PC, 32 bayt): bağlayıcı sembolleri */
+  const LAYOUT_FIELDS = ['textEnd', 'rodataEnd', 'flashUsed', 'dataEnd', 'bssEnd', 'ramEnd', 'isrStart', 'isrSize'];
+  const LAYOUT_LABELS = ['TEXT SONU', 'RODATA SONU', 'FLASH KULLANIMI', 'DATA SONU', 'BSS SONU', 'RAM SONU', 'KESME YIĞINI', 'KY BOYUTU'];
+  const LAYOUT_SYMS = ['__text_region_end', '__rodata_region_end', '_flash_used', '__data_region_end', '__bss_end', '_image_ram_end', 'z_interrupt_stacks', 'kesme yığını boyutu'];
+  function buildLayout(l) {
+    const d = [];
+    for (const k of LAYOUT_FIELDS) d.push(...u32leBytes((l[k] || 0) >>> 0));
+    return buildPacket(TYPE.LAYOUT, SRC.BOARD, d);
+  }
+  function parseLayout(data) {
+    if (!data || data.length !== LAYOUT_LEN) return null;
+    const o = {};
+    LAYOUT_FIELDS.forEach((k, i) => { o[k] = u32le(data, i * 4); });
+    return o;
+  }
 
   /* Kart üstü bitleri */
   const ONBOARD = [
@@ -657,7 +834,8 @@ const Protocol = (() => {
     return out;
   }
 
-  return { SYNC1, SYNC2, MAX_LEN, STATUS_LEN, TYPE, SRC, TYPE_NAMES, SRC_NAMES, STATUS_FIELDS, STATUS_LABELS,
+  return { SYNC1, SYNC2, MAX_LEN, STATUS_LEN, TASK_LEN, LAYOUT_LEN, TYPE, SRC, TYPE_NAMES, SRC_NAMES, STATUS_FIELDS, STATUS_LABELS,
+    TASK_STATES, buildTask, parseTask, LAYOUT_FIELDS, LAYOUT_LABELS, LAYOUT_SYMS, buildLayout, parseLayout,
     crc16Kermit, u32le, u32leBytes, buildPacket, buildLedCommand, buildLedState, buildStatus, parseStatus, parseU32,
     ONBOARD, USER_BIT, DRIVERS, DRIVER_NAMES, REGS, UNITS, UNIT_BY_ID, unitState, allStates, unmappedBits };
 })();
@@ -813,6 +991,26 @@ function runAcceptanceTests() {
     stream.forEach((b, i) => { for (const e of d.feed([b], i * 0.1)) { if (e.k === 'packet') n++; if (e.k === 'stray') s++; } });
     return (n === 1 && s === 29) || `paket ${n}, paket dışı ${s}`;
   });
+  const TASK_SAMPLE = { idx: 2, total: 4, prio: -1, state: 3, stackStart: 0x20000760, stackSize: 1056, unused: 644, tcb: 0x20000088, entry: 0x08000575, name: 'led_kont' };
+  T('Görev paketi (TIP 0x04, 32 bayt) kodlanır, çözülür, alanlar aynı döner', () => {
+    const pkt = P.buildTask(TASK_SAMPLE);
+    if (pkt.length !== 39 || pkt[2] !== 32) return 'uzunluk ' + pkt.length;
+    const { pk } = decodeAll(pkt); if (pk.length !== 1) return 'çözülemedi';
+    const t = P.parseTask(pk[0].data);
+    for (const k in TASK_SAMPLE) if (t[k] !== TASK_SAMPLE[k]) return `${k} = ${t[k]}, beklenen ${TASK_SAMPLE[k]}`;
+    return true;
+  });
+  T('Boş yığın 0xFFFFFFFF ise doluluk bilinmiyor; kısa ad sıfırla biter', () => {
+    const t = P.parseTask(P.buildTask({ ...TASK_SAMPLE, unused: null, name: 'idle' }).slice(5, 37));
+    return (t.unused === null && t.name === 'idle') || JSON.stringify(t);
+  });
+  T('Bellek düzeni paketi (TIP 0x05) kodlanır ve çözülür', () => {
+    const l = { textEnd: 0x0800C394, rodataEnd: 0x0800D184, flashUsed: 0xD210, dataEnd: 0x20000088, bssEnd: 0x20000740, ramEnd: 0x20001DC0, isrStart: 0x20001580, isrSize: 0x840 };
+    const { pk } = decodeAll(P.buildLayout(l)); if (pk.length !== 1 || pk[0].type !== 5) return 'çözülemedi';
+    const o = P.parseLayout(pk[0].data);
+    for (const k in l) if (o[k] !== l[k]) return `${k} = ${h(o[k])}`;
+    return true;
+  });
   return res;
 }
 
@@ -824,6 +1022,8 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const hex2 = b => b.toString(16).toUpperCase().padStart(2, '0');
 const hex4 = v => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(4, '0');
 const hex8 = v => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
+const hexA = v => { const x = (v >>> 0).toString(16).toUpperCase().padStart(8, '0'); return '0x' + x.slice(0, 4) + ' ' + x.slice(4); };
+const fmtBytes = n => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1).replace('.', ',')} KB`);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clock = () => { const d = new Date(); return d.toLocaleTimeString('tr-TR', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0'); };
 const fmtN = n => n.toLocaleString('tr-TR');
@@ -1319,13 +1519,21 @@ const PacketView = (() => {
   const P = Protocol;
   const DESC = {
     SYNC1: 'Senkron baytı 1 (0xAA): paket başlangıcı', SYNC2: 'Senkron baytı 2 (0x55)',
-    BOYUT: 'VERI bayt sayısı (≤ 32). CRC kapsamı bu bayttan başlar', TIP: '0x01 LED komut · 0x02 LED durum · 0x03 çevresel durum',
+    BOYUT: 'VERI bayt sayısı (≤ 32). CRC kapsamı bu bayttan başlar', TIP: '0x01 LED komut · 0x02 LED durum · 0x03 çevresel durum · 0x04 görev bilgisi · 0x05 bellek düzeni',
     KAYNAK: '0x01 PC · 0x02 kart', CRC_L: 'CRC-16/KERMIT düşük baytı', CRC_H: 'CRC-16/KERMIT yüksek baytı',
   };
   function dataFields(type, len) {
     if (type === P.TYPE.STATUS && len === P.STATUS_LEN) return P.STATUS_LABELS.map((l, i) => ({ label: l, size: 4, reg: P.STATUS_FIELDS[i] }));
     if (type === P.TYPE.LED_STATE && len === 4) return [{ label: 'LED DURUM', size: 4 }];
     if (type === P.TYPE.LED_CMD && len === 4) return [{ label: 'LED KOMUT', size: 4 }];
+    if (type === P.TYPE.TASK && len === P.TASK_LEN) return [
+      { label: 'NO', size: 1, fmt: b => String(b[0]) }, { label: 'TOPLAM', size: 1, fmt: b => String(b[0]) },
+      { label: 'ÖNCELİK', size: 1, fmt: b => String((b[0] << 24) >> 24) }, { label: 'DURUM', size: 1, fmt: b => P.TASK_STATES[b[0]] || '?' },
+      { label: 'YIĞIN BAŞI', size: 4 }, { label: 'YIĞIN BOYU', size: 4, fmt: b => P.u32le(b) + ' B' },
+      { label: 'BOŞ YIĞIN', size: 4, fmt: b => { const v = P.u32le(b); return v === 0xFFFFFFFF ? 'bilinmiyor' : v + ' B'; } },
+      { label: 'K_THREAD', size: 4 }, { label: 'GİRİŞ', size: 4 },
+      { label: 'AD', size: 8, fmt: b => { let t = ''; for (const c of b) { if (!c) break; t += String.fromCharCode(c); } return '"' + t + '"'; } }];
+    if (type === P.TYPE.LAYOUT && len === P.LAYOUT_LEN) return P.LAYOUT_LABELS.map((l, i) => ({ label: l, size: 4, desc: P.LAYOUT_SYMS[i] }));
     return len ? [{ label: 'VERI', size: len }] : [];
   }
   function groups(raw) {
@@ -1338,8 +1546,9 @@ const PacketView = (() => {
     for (const f of dataFields(type, len)) {
       if (off >= end) break;
       const b = Math.min(off + f.size, end);
-      const grp = { label: f.label, cls: 'f-d' + (k++ % 2), a: off, b, desc: f.reg ? (P.REGS[f.reg]?.name || f.label) : f.label };
-      if (b - off === 4) grp.value = hex8(P.u32le(raw, off));
+      const grp = { label: f.label, cls: 'f-d' + (k++ % 2), a: off, b, desc: f.desc || (f.reg ? (P.REGS[f.reg]?.name || f.label) : f.label) };
+      if (f.fmt && b - off === f.size) grp.value = f.fmt(raw.slice(off, b));
+      else if (b - off === 4) grp.value = hex8(P.u32le(raw, off));
       g.push(grp); off += f.size;
     }
     if (n > 5 + len) g.push({ label: 'CRC_L', cls: 'f-crc', a: 5 + len, b: 6 + len, desc: DESC.CRC_L });
@@ -1354,7 +1563,7 @@ const PacketView = (() => {
       const bad = crcBad && grp.cls === 'f-crc';
       let bytes = '';
       for (let i = grp.a; i < grp.b; i++) bytes += `<span class="byte" style="animation-delay:${i * step}ms">${hex2(raw[i])}</span>`;
-      const v = grp.value ? `<span class="gv" style="animation-delay:${grp.b * step}ms">${grp.value}</span>` : '';
+      const v = grp.value ? `<span class="gv" style="animation-delay:${grp.b * step}ms">${esc(grp.value)}</span>` : '';
       out += `<div class="grp ${grp.cls}${bad ? ' bad' : ''}" title="${esc(grp.desc || '')}"><span class="gl">${grp.label}</span><span class="gb">${bytes}</span>${v}</div>`;
     }
     return out;
@@ -1381,6 +1590,13 @@ const PacketView = (() => {
         if (keys.length) m += `<div style="color:var(--unk)">Eşleme tablosunda olmayan bitler: ${keys.map(k => `${P.REGS[k].name} ${hex8(um[k])}`).join(', ')}</div>`;
       } else if ((ev.type === P.TYPE.LED_STATE || ev.type === P.TYPE.LED_CMD) && ev.len === 4) {
         m += `<div class="chips"><span>${ev.type === 1 ? 'İstenen' : 'LED durumu'}:</span>${chipsOnboard(P.parseU32(ev.data))}</div>`;
+      } else if (ev.type === P.TYPE.TASK && ev.len === P.TASK_LEN) {
+        const t = P.parseTask(ev.data), used = t.unused === null ? null : Math.max(0, t.stackSize - t.unused);
+        m += `<div><b>${esc(t.name || '?')}</b> · öncelik ${t.prio} · ${P.TASK_STATES[t.state] || '?'} · yığın ${hexA(t.stackStart)} – ${hexA(t.stackStart + t.stackSize)} (${t.stackSize} B)${used === null ? '' : ` · en yüksek kullanım ${used} B (%${Math.round(used / t.stackSize * 100)})`}</div>`
+          + `<div>struct k_thread ${hexA(t.tcb)} · giriş fonksiyonu ${hexA(t.entry & ~1)}${t.entry & 1 ? ' (Thumb)' : ''}</div>`;
+      } else if (ev.type === P.TYPE.LAYOUT && ev.len === P.LAYOUT_LEN) {
+        const l = P.parseLayout(ev.data);
+        m += `<div>Flash ${fmtBytes(l.flashUsed)} kullanılıyor · RAM ${hexA(0x20000000)} – ${hexA(l.ramEnd)} · kesme yığını ${hexA(l.isrStart)} (${l.isrSize} B)</div>`;
       } else if (ev.type === P.TYPE.STATUS) {
         m += `<div style="color:var(--unk)">Çevresel durum paketi 28 bayt olmalıydı; çözümlenmedi.</div>`;
       }
@@ -1401,7 +1617,7 @@ const PacketView = (() => {
 
 const Fsm = (() => {
   const CELLS = [
-    ['SYNC1', '0xAA', 'f-sync'], ['SYNC2', '0x55', 'f-sync'], ['BOYUT', '≤ 32', 'f-len'], ['TIP', '01·02·03', 'f-type'],
+    ['SYNC1', '0xAA', 'f-sync'], ['SYNC2', '0x55', 'f-sync'], ['BOYUT', '≤ 32', 'f-len'], ['TIP', '01…05', 'f-type'],
     ['KAYNAK', '01·02', 'f-src'], ['VERI', 'BOYUT bayt', 'f-data'], ['CRC_L', 'düşük', 'f-crc'], ['CRC_H', 'yüksek', 'f-crc']];
   const box = $('#fsmCells');
   box.innerHTML = CELLS.map(([n, s, c], i) => `<div class="cell" data-s="${i}" style="--fc:var(--${c})"><b>${n}</b><small>${s}</small>${i === 5 ? '<span class="prog"></span>' : ''}</div>`).join('');
@@ -1462,7 +1678,7 @@ const Fsm = (() => {
     if (reduced()) { while (queue.length) apply(queue.shift()); return; }
     if (ts - last < STEP) return;
     last = ts;
-    let n = queue.length > 200 ? 8 : queue.length > 90 ? 3 : 1;
+    let n = Math.max(1, Math.ceil(queue.length / 28));    // kuyruk uzarsa yetiş
     while (n-- > 0 && queue.length) apply(queue.shift());
   }
   requestAnimationFrame(frame);
@@ -1542,6 +1758,281 @@ const Con = (() => {
   return { write, rawLine, clear };
 })();
 
+/* ---------- 4f) Hafıza sayfası: Flash/SRAM kolonları ve görev kartları ----------
+   Kart her turda tüm görevleri TIP 0x04 ile sırayla gönderir (NO = 0..TOPLAM-1).
+   Tam bir turda gelmeyen görev silinmiş sayılır; yeni TCB adresi yeni görev demektir. */
+const MemMap = (() => {
+  const P = Protocol;
+  const page = $('#memView'), flEl = $('#memFlash'), ramEl = $('#memRam'), list = $('#memList'), sumEl = $('#memSum'), srcEl = $('#memSrc');
+  const FL = { base: 0x08000000, size: 0x100000 };
+  const RAM = { base: 0x20000000, size: 0x20000 };
+  const K_THREAD_SIZE = 192;            // bu derlemede sizeof(struct k_thread)
+  const GUARD_MAX = 128;                // bundan küçük boşluk: MPU koruma alanı / hizalama
+  const COLORS = ['#f97316', '#a855f7', '#ec4899', '#22c55e', '#eab308', '#06b6d4', '#ef4444', '#14b8a6'];
+  const IDLE_COLOR = '#8b98a8', MAIN_COLOR = '#3b82f6';
+  /* Varsayılan bölüm sınırları: 03_led_uart derlemesi (zephyr.elf, 05.12.2026).
+     Kart TIP 0x05 gönderirse onun değerleri kullanılır. */
+  const BUILD = { vecEnd: 0x08000150, textEnd: 0x0800C394, rodataEnd: 0x0800D184, flashUsed: 0xD210,
+    dataEnd: 0x20000088, bssEnd: 0x20000740, ramEnd: 0x20001DC0, isrStart: 0x20001580, isrSize: 0x840 };
+  let L = { ...BUILD }, fromBoard = false;
+  const th = new Map();                 // anahtar: struct k_thread adresi
+  let colorN = 0, selected = null, hovered = null, lastTaskT = null, isStale = false, settled = false;
+  let round = null;                     // { total, seen:Set }
+
+  const inR = (a, R) => a >= R.base && a < R.base + R.size;
+  const usedOf = t => (t.unused === null ? null : Math.max(0, Math.min(t.stackSize, t.stackSize - t.unused)));
+  const pctOf = (a, b) => (b ? Math.round(a / b * 100) : 0);
+  const pct1 = (a, b) => (a / b * 100).toFixed(1).replace('.', ',');
+  const addr = a => hexA(a);
+  const sorted = () => [...th.entries()].sort((x, y) => x[1].stackStart - y[1].stackStart);
+
+  /* Bir kolondaki dilim (alt adres altta) */
+  function seg({ cls, a, b, label, sub = '', th: k = null, extra = '', showAddr = true, tip = '' }) {
+    const size = b - a;
+    const tc = k !== null ? `--tc:${th.get(k).color};` : '';
+    const at = showAddr ? ` data-a="${addr(a)}"` : '';
+    const dk = k !== null ? ` data-th="${k}"` : '';
+    return `<div class="seg ${cls}" style="--g:${Math.max(1, size)};${tc}"${at}${dk}${tip ? ` data-tip="${esc(tip)}"` : ''}>`
+      + extra
+      + (label ? `<div class="sl"><b>${label}</b><span>${fmtBytes(size)}</span></div>` : '')
+      + (sub ? `<div class="sd">${sub}</div>` : '')
+      + '</div>';
+  }
+  const dots = (pred, note) => {
+    const ks = sorted().filter(([, t]) => pred(t)).map(([k, t]) => `<i data-th="${k}" style="--tc:${t.color}" data-tip="${esc(`<b>${esc(t.name)}</b> · ${note(t)}`)}"></i>`);
+    return ks.length ? `<div class="dots">${ks.join('')}</div>` : '';
+  };
+
+  function renderFlash() {
+    const end = FL.base + L.flashUsed;
+    let s = '';
+    s += seg({ cls: 's-vec', a: FL.base, b: L.vecEnd, label: 'Vektör tablosu',
+      tip: `<b>Kesme vektör tablosu</b><br>${addr(FL.base)} – ${addr(L.vecEnd)}<br>İlk kelime başlangıç yığın işaretçisi, ikincisi Reset adresi` });
+    s += seg({ cls: 's-text', a: L.vecEnd, b: L.textEnd, label: 'Kod (text)',
+      sub: 'Görevlerin fonksiyonları burada',
+      extra: dots(t => inR(t.entry & ~1, FL), t => `giriş fonksiyonu ${addr(t.entry & ~1)}`),
+      tip: `<b>Kod (.text)</b><br>${addr(L.vecEnd)} – ${addr(L.textEnd)} · ${fmtBytes(L.textEnd - L.vecEnd)}<br>Senin fonksiyonların, Zephyr çekirdeği ve sürücüler` });
+    s += seg({ cls: 's-ro', a: L.textEnd, b: L.rodataEnd, label: 'Sabitler (rodata)',
+      sub: 'const veriler, K_THREAD_DEFINE kayıtları',
+      tip: `<b>Salt okunur veriler</b><br>${addr(L.textEnd)} – ${addr(L.rodataEnd)}<br>const değişkenler (ör. yesil_led), cihaz tabloları, K_THREAD_DEFINE'ın bıraktığı görev kayıtları` });
+    if (end > L.rodataEnd) s += seg({ cls: 's-init', a: L.rodataEnd, b: end, label: 'data ilk değerleri',
+      tip: `<b>.data ilk değerleri</b><br>${addr(L.rodataEnd)} – ${addr(end)}<br>Açılışta RAM'deki data bölümüne kopyalanır` });
+    s += `<div class="seg free" data-a="${addr(end)}" data-tip="${esc(`<b>Boş Flash</b><br>${addr(end)} – ${addr(FL.base + FL.size)}`)}"><div class="sl"><b>Boş</b><span>${fmtBytes(FL.size - L.flashUsed)}</span></div></div>`;
+    flEl.innerHTML = s;
+  }
+
+  function renderRam() {
+    /* Kesilecek parçalar: görev yığınları ve kesme yığını */
+    const items = [];
+    for (const [k, t] of th) if (inR(t.stackStart, RAM)) items.push({ a: t.stackStart, b: t.stackStart + t.stackSize, k });
+    if (L.isrSize && inR(L.isrStart, RAM)) items.push({ a: L.isrStart, b: L.isrStart + L.isrSize, isr: true });
+    items.sort((x, y) => x.a - y.a);
+
+    const regions = [
+      { cls: 's-data', a: RAM.base, b: L.dataEnd, label: 'data', sub: 'İlk değeri olan global/static',
+        tip: 'İlk değeri olan global/static değişkenler; değerleri açılışta Flash\'tan kopyalanır' },
+      { cls: 's-bss', a: L.dataEnd, b: L.bssEnd, label: 'bss', sub: 'Sıfırlanan değişkenler · TCB\'ler',
+        tip: 'Açılışta sıfırlanan global/static değişkenler: flag, UART tamponu ve görevlerin struct k_thread nesneleri (TCB)',
+        extra: () => dots(t => t.tcb >= L.dataEnd && t.tcb < L.bssEnd, t => `TCB (struct k_thread) ${addr(t.tcb)} · ${K_THREAD_SIZE} B`) },
+      { cls: 's-noinit', a: L.bssEnd, b: L.ramEnd, label: 'noinit', sub: 'Sıfırlanmayan alan',
+        tip: 'Açılışta sıfırlanmayan alan: görev yığınları ve kesme yığını' },
+    ];
+    let s = '';
+    for (const R of regions) {
+      let cur = R.a;
+      const rest = (a, b) => {
+        if (b <= a) return '';
+        if (R.cls === 's-noinit' && b - a < GUARD_MAX)
+          return `<div class="seg guard" data-tip="${esc(`<b>Koruma alanı / hizalama</b> · ${b - a} B<br>${addr(a)} – ${addr(b)}<br>CONFIG_MPU_STACK_GUARD: yığın taşarsa MPU burada hata üretir`)}"></div>`;
+        return seg({ cls: R.cls, a, b, label: R.label, sub: R.sub, extra: R.extra ? R.extra() : '',
+          tip: `<b>${R.label}</b> · ${fmtBytes(b - a)}<br>${addr(a)} – ${addr(b)}<br>${R.tip}` });
+      };
+      for (const it of items) {
+        if (it.b <= R.a || it.a >= R.b) continue;
+        s += rest(cur, Math.max(cur, it.a));
+        if (it.isr) {
+          s += seg({ cls: 's-isr', a: it.a, b: it.b, label: 'Kesme yığını', sub: 'Kesmeler (MSP)',
+            tip: `<b>Kesme yığını</b> · ${it.b - it.a} B<br>${addr(it.a)} – ${addr(it.b)}<br>Kesmeler ve açılış kodu bu yığını kullanır; görevler kendi yığınlarında çalışır` });
+        } else {
+          const t = th.get(it.k), used = usedOf(t), p = used === null ? 0 : pctOf(used, t.stackSize);
+          s += seg({ cls: 's-stk' + (p >= 80 ? ' hot' : ''), a: it.a, b: it.b, th: it.k, label: esc(t.name || '?'),
+            sub: used === null ? 'yığın · doluluk ölçülmüyor' : `yığın · ${used} B dolu (%${p})`,
+            extra: `<div class="clip"><div class="fill" style="height:${used === null ? 0 : p}%"></div></div>`,
+            tip: `<b>${esc(t.name)}</b> yığını · ${t.stackSize} B<br>${addr(it.a)} – ${addr(it.b)}<br>${used === null ? 'Doluluk bilinmiyor (CONFIG_INIT_STACKS kapalı)' : `En yüksek kullanım ${used} B (%${p})`}<br>Yığın yüksek adresten aşağı doğru dolar` });
+        }
+        cur = Math.max(cur, it.b);
+      }
+      s += rest(cur, R.b);
+    }
+    s += `<div class="seg free" data-a="${addr(L.ramEnd)}" data-tip="${esc(`<b>Boş SRAM</b><br>${addr(L.ramEnd)} – ${addr(RAM.base + RAM.size)}`)}"><div class="sl"><b>Boş</b><span>${fmtBytes(RAM.base + RAM.size - L.ramEnd)}</span></div></div>`;
+    ramEl.innerHTML = s;
+  }
+
+  function summary() {
+    const ramUsed = L.ramEnd - RAM.base;
+    let stk = 0; for (const t of th.values()) stk += t.stackSize;
+    const bar = (a, b) => `<span class="mb"><i style="width:${Math.max(2, a / b * 100)}%"></i></span>`;
+    sumEl.innerHTML = `<span class="msum">Flash ${bar(L.flashUsed, FL.size)} ${fmtBytes(L.flashUsed)} / 1 MB · %${pct1(L.flashUsed, FL.size)}</span>`
+      + `<span class="msum">SRAM ${bar(ramUsed, RAM.size)} ${fmtBytes(ramUsed)} / 128 KB · %${pct1(ramUsed, RAM.size)}</span>`
+      + `<span class="msum">${th.size} görev · yığınlar ${fmtBytes(stk)}</span>`;
+    srcEl.textContent = fromBoard ? 'Bölüm sınırları karttan (TIP 0x05)' : 'Bölüm sınırları: derleme değeri (05.12)';
+    srcEl.className = 'msrc' + (fromBoard ? ' board' : '');
+    const n = $('#memCount'); if (n) n.textContent = th.size ? th.size : '';
+  }
+
+  function render() { renderFlash(); renderRam(); summary(); applyFocus(); }
+
+  /* --- Kartlar --- */
+  function emptyList() {
+    list.innerHTML = '<div class="m-empty">Görev bilgisi (TIP 0x04) bekleniyor.'
+      + '<small>Kart bu paketi gönderdiğinde her görev burada bir kart olarak belirir. Kart yokken Demo modunda örnek görülebilir.</small></div>';
+  }
+  function card(k, isNew) {
+    const t = th.get(k);
+    let el = list.querySelector(`.tcard[data-th="${k}"]`);
+    if (!el) {
+      const empty = list.querySelector('.m-empty'); if (empty) empty.remove();
+      el = document.createElement('div');
+      el.className = 'tcard' + (isNew && settled && !reduced() ? ' new' : '');
+      el.dataset.th = k; el.tabIndex = 0; el.setAttribute('role', 'button');
+      el.innerHTML = '<div class="r1"><span class="lv"></span><span class="nm"></span><span class="ch pr"></span><span class="ch st"></span></div>'
+        + '<div class="su"><div class="t">Yığın kullanımı<span class="un"></span></div><div class="ub"><i></i></div><div class="na"></div></div>'
+        + '<div class="wh">'
+        + '<span class="k">Kod</span><span class="m fl">FLASH</span><code class="a-e"></code><span class="z">fonksiyon</span>'
+        + '<span class="k">TCB</span><span class="m ram">RAM</span><code class="a-t"></code><span class="z">' + K_THREAD_SIZE + ' B</span>'
+        + '<span class="k">Yığın</span><span class="m ram">RAM</span><code class="a-s"></code><span class="z z-s"></span>'
+        + '</div>';
+      const after = [...list.querySelectorAll('.tcard')].find(c => th.has(+c.dataset.th) && th.get(+c.dataset.th).stackStart > t.stackStart);
+      list.insertBefore(el, after || null);
+    }
+    el.style.setProperty('--tc', t.color);
+    const used = usedOf(t), p = used === null ? 0 : pctOf(used, t.stackSize);
+    $('.nm', el).textContent = t.name || '?';
+    $('.pr', el).textContent = 'öncelik ' + t.prio;
+    const st = $('.st', el); st.textContent = P.TASK_STATES[t.state] || '?'; st.className = 'ch st s' + t.state;
+    $('.ub', el).classList.toggle('hot', p >= 80);
+    $('.ub i', el).style.width = p + '%';
+    $('.un', el).textContent = used === null ? `? / ${t.stackSize} B` : `${used} / ${t.stackSize} B · %${p}`;
+    $('.na', el).textContent = used === null ? 'Doluluk ölçülmüyor: kartta CONFIG_INIT_STACKS kapalı' : '';
+    $('.na', el).hidden = used !== null;
+    $('.a-e', el).textContent = addr(t.entry & ~1);
+    $('.a-t', el).textContent = addr(t.tcb);
+    $('.a-s', el).textContent = `${addr(t.stackStart)} – ${addr(t.stackStart + t.stackSize)}`;
+    $('.z-s', el).textContent = t.stackSize + ' B';
+    restartClass($('.lv', el), 'blink');
+  }
+  function removeTask(k) {
+    const t = th.get(k); if (!t) return;
+    th.delete(k);
+    if (selected === k) selected = null;
+    if (hovered === k) hovered = null;
+    const c = list.querySelector(`.tcard[data-th="${k}"]`);
+    if (c) { c.classList.add('out'); setTimeout(() => { c.remove(); if (!th.size && !list.querySelector('.tcard')) emptyList(); }, reduced() ? 0 : 320); }
+    if (settled) toast(`Görev silindi: ${t.name || '?'}`);
+  }
+
+  /* --- Odak: karta ya da dilime gelince o görevin tüm parçaları vurgulanır --- */
+  function applyFocus() {
+    const f = hovered ?? selected;
+    page.classList.toggle('focus', f !== null);
+    $$('[data-th]', page).forEach(e => e.classList.toggle('on', f !== null && +e.dataset.th === f));
+  }
+  function select(k) { selected = (k === null || selected === k) ? null : k; applyFocus(); }
+  function setStale(v) { if (v === isStale) return; isStale = v; page.classList.toggle('mstale', v); }
+
+  /* Tur sonu: tam tur geldiyse turda görünmeyenler silinir */
+  function closeRound() {
+    if (!round) return;
+    const complete = round.seen.size >= round.total;
+    if (complete) {
+      let changed = false;
+      for (const k of [...th.keys()]) if (!round.seen.has(k)) { removeTask(k); changed = true; }
+      if (changed) render();
+      settled = true;
+    }
+    round = null;
+  }
+
+  /** TIP 0x04: bir görevin bilgisi geldi */
+  function task(t, time) {
+    if (!t) return;
+    lastTaskT = time;
+    if (t.idx === 0 || !round || round.total !== t.total) { closeRound(); round = { total: t.total, seen: new Set() }; }
+    const k = t.tcb >>> 0;
+    round.seen.add(k);
+    let o = th.get(k);
+    const isNew = !o;
+    if (isNew) {
+      const color = t.name === 'idle' ? IDLE_COLOR : t.name === 'main' ? MAIN_COLOR : COLORS[colorN++ % COLORS.length];
+      o = { color }; th.set(k, o);
+      if (settled) toast(`Yeni görev: ${t.name || '?'}`);
+    }
+    const prevUsed = isNew ? null : usedOf(o);
+    const moved = !isNew && (o.stackStart !== t.stackStart || o.stackSize !== t.stackSize || o.entry !== t.entry || o.name !== t.name);
+    Object.assign(o, t, { lastSeen: time });
+    if (isNew || moved || prevUsed !== usedOf(o)) render();
+    card(k, isNew);
+    setStale(false);
+    if (t.idx === t.total - 1) closeRound();
+  }
+  /** TIP 0x05: bağlayıcının bölüm sınırları */
+  function layout(l) {
+    if (!l || !inR(l.textEnd - 1, FL) || !inR(l.ramEnd - 1, RAM) || l.flashUsed > FL.size) return;
+    const n = { ...L, ...l, vecEnd: L.vecEnd };
+    const same = Object.keys(n).every(k => n[k] === L[k]);
+    L = n;
+    if (!fromBoard || !same) { fromBoard = true; render(); }
+  }
+  function tick(now) {
+    if (lastTaskT === null) return;
+    const age = now - lastTaskT;
+    setStale(age > 2500);
+    if (age > 1500) return;                       // akış durduysa son görünüm kalır (bayat)
+    let changed = false;
+    for (const [k, t] of th) if (now - t.lastSeen > 4000) { removeTask(k); changed = true; }   // tur bilgisi kaybolsa da sil
+    if (changed) render();
+  }
+  function reset() {
+    th.clear(); selected = hovered = null; lastTaskT = null; colorN = 0; round = null; settled = false;
+    L = { ...BUILD }; fromBoard = false;
+    setStale(false); emptyList(); render();
+  }
+
+  /* Olaylar */
+  page.addEventListener('pointermove', e => {
+    const tipEl = e.target.closest('[data-tip]');
+    if (tipEl) Tip.show(tipEl.dataset.tip, e.clientX, e.clientY); else Tip.hide();
+    const g = e.target.closest('[data-th]'), hk = g ? +g.dataset.th : null;
+    if (hk !== hovered) { hovered = hk; applyFocus(); }
+  });
+  page.addEventListener('pointerleave', () => { Tip.hide(); if (hovered !== null) { hovered = null; applyFocus(); } });
+  page.addEventListener('click', e => { const g = e.target.closest('[data-th]'); if (g) select(+g.dataset.th); else if (!e.target.closest('.mp-help,.ph')) select(null); });
+  list.addEventListener('keydown', e => { const c = e.target.closest('.tcard'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(+c.dataset.th); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && selected !== null) select(null); });
+
+  emptyList(); render();
+  return { task, layout, tick, reset };
+})();
+
+/* ---------- Görünüm sekmesi: Kart | Hafıza (4 tuşu geçiş yapar) ---------- */
+const View = (() => {
+  const stage = $('.stage'), mem = $('#memView'), tabs = $$('.vs');
+  let cur = 'board';
+  function set(v, save = true) {
+    cur = v;
+    stage.hidden = v !== 'board';
+    mem.hidden = v !== 'mem';
+    tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.view === v));
+    Tip.hide();
+    if (save) { try { localStorage.setItem('uart-view', v); } catch (_) {} }
+  }
+  tabs.forEach(t => t.addEventListener('click', () => set(t.dataset.view)));
+  let saved = 'board';
+  try { saved = localStorage.getItem('uart-view') || 'board'; } catch (_) {}
+  set(saved === 'mem' ? 'mem' : 'board', false);
+  return { set, toggle: () => set(cur === 'mem' ? 'board' : 'mem') };
+})();
+
 /* #####################################################################
    5) WEB SERIAL — 115200 8N1, kablo çekilince düzgün kapanma
    ##################################################################### */
@@ -1612,19 +2103,49 @@ const SerialLink = (() => {
 const Demo = (() => {
   const P = Protocol;
   const BASE = { ahb1: 0x001001FF, ahb2: 0, ahb3: 0, apb1: 0x10020000, apb2: 0x00004000, drivers: 0x3F };
-  let timer = null, boot = null, leds = 0, userUntil = 0, nextAt = 0, deliver = null;
+  /* Görevler: 03_led_uart v0.1.1 derlemesinin adresleri (zephyr.elf). Yığın başı = yığın nesnesi + 32 B MPU koruma alanı.
+     Boş yığın k_thread_stack_space_get gibi "en yüksek kullanım" mantığıyla yalnızca azalır. */
+  const TASKS = [
+    { name: 'main', prio: 0, state: 3, tcb: 0x20000250, stackStart: 0x20000FE0, stackSize: 1056, entry: 0x080046E5, used0: 184, grow: 0.04 },
+    { name: 'idle', prio: 15, state: 1, tcb: 0x20000310, stackStart: 0x20001420, stackSize: 352, entry: 0x0800B519, used0: 72, grow: 0 },
+    { name: 'led_kont', prio: 5, state: 3, tcb: 0x20000088, stackStart: 0x20000760, stackSize: 1056, entry: 0x08000575, used0: 256, grow: 0.08 },
+    { name: 'uart_tas', prio: 5, state: 2, tcb: 0x20000148, stackStart: 0x20000BA0, stackSize: 1056, entry: 0x08000821, used0: 408, grow: 0.22 },
+  ];
+  /* Demo: çalışırken k_thread_create ile açılıp k_thread_abort ile silinen örnek görev.
+     Yığını K_THREAD_STACK_DEFINE ile noinit'te ayrılmış sayılır (bu yüzden demo RAM sonu 0x2000 2200).
+     Hafıza sekmesinde görev ekleme/silme akışını göstermek içindir; adresleri gerçek derlemeden değildir. */
+  const TEMP = { name: 'gecici', prio: 7, state: 3, tcb: 0x200003D0, stackStart: 0x20001DE0, stackSize: 1056, entry: 0x08000A35, used0: 96, grow: 0.3 };
+  const tempOn = () => cycle % 20 >= 6 && cycle % 20 < 14;
+  const LAYOUT = { textEnd: 0x0800C394, rodataEnd: 0x0800D184, flashUsed: 0xD210, dataEnd: 0x20000088, bssEnd: 0x20000740, ramEnd: 0x20002200, isrStart: 0x20001580, isrSize: 0x840 };
+  let timer = null, boot = null, leds = 0, userUntil = 0, nextAt = 0, deliver = null, cycle = 0;
+  const taskPkt = (t, i, total) => P.buildTask({ idx: i, total, prio: t.prio, state: t.state, stackStart: t.stackStart, stackSize: t.stackSize,
+    unused: t.stackSize - t.used, tcb: t.tcb, entry: t.entry, name: t.name });
+  /* İlk turda görevler tek tek "oluşur", sonra her saniye hepsi art arda gelir (NO = 0..TOPLAM-1) */
+  function sendTasks() {
+    if (cycle === 1) { TASKS.forEach((t, i) => later(() => { t.born = true; deliver(taskPkt(t, i, TASKS.length)); }, 260 + i * 450)); return; }
+    const live = TASKS.filter(t => t.born);
+    if (live.length === TASKS.length && tempOn()) live.push(TEMP); else TEMP.used = TEMP.used0;
+    live.forEach((t, i) => {
+      if (Math.random() < t.grow) t.used = Math.min(t.stackSize - 48, t.used + 8 * (1 + Math.floor(Math.random() * 4)));
+      later(() => deliver(taskPkt(t, i, live.length)), 90 + i * 24);
+    });
+  }
   const cardDecoder = createDecoder();   // kart tarafındaki çözücü (komutları çözer)
   const timers = new Set();
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
   const userBit = () => (performance.now() < userUntil ? 1 << P.USER_BIT : 0);
 
   function tick() {
+    cycle++;
     leds ^= 0x01;                       // yeşil LED her pakette değişir
     nextAt = performance.now() + 1000;
     deliver(P.buildStatus({ ...BASE, onboard: (leds & 0x0F) | userBit() }));
+    if (cycle === 1 || cycle % 5 === 0) later(() => deliver(P.buildLayout(LAYOUT)), 50);
+    sendTasks();
   }
   function start(fn) {
-    deliver = fn; leds = 0; cardDecoder.resetState();
+    deliver = fn; leds = 0; cycle = 0; cardDecoder.resetState();
+    TASKS.forEach(t => { t.used = t.used0; t.born = false; }); TEMP.used = TEMP.used0;
     deliver(Uint8Array.from([0x00, 0xFF, ...new TextEncoder().encode('*** Booting Zephyr OS build demo ***\r\n')]));
     boot = setTimeout(() => { tick(); timer = setInterval(tick, 1000); }, 450);
     nextAt = performance.now() + 450;
@@ -1690,6 +2211,10 @@ function applyPacket(e) {
     Board.setOnboard(App.leds);
     Diagram.setLeds(App.leds);
     Diagram.ledStateActivity(prev, App.leds);
+  } else if (e.type === P.TYPE.TASK && e.len === P.TASK_LEN) {
+    MemMap.task(P.parseTask(e.data), e.t);
+  } else if (e.type === P.TYPE.LAYOUT && e.len === P.LAYOUT_LEN) {
+    MemMap.layout(P.parseLayout(e.data));
   }
   updateFreshness(performance.now());
 }
@@ -1720,6 +2245,7 @@ setInterval(() => {
   const evs = App.decoder.tick(now);            // 50 ms boşluk denetimi
   if (evs.length) handleEvents(evs);
   updateFreshness(now);
+  MemMap.tick(now);
 }, 40);
 
 /* --- mod ve düğmeler --- */
@@ -1739,6 +2265,7 @@ function setMode(m, info = '') {
 function beginSession() {
   App.decoder.resetState();
   App.lastStatusT = null;
+  MemMap.reset();
 }
 
 $('#btnConnect').addEventListener('click', async () => {
@@ -1787,7 +2314,7 @@ function injectErrors() {
   const next = App.mode === 'demo' ? Demo.nextAt : (App.mode === 'serial' && App.lastValidT !== null ? App.lastValidT + 1000 : null);
   const span = 3 * 170 + 120;
   let start = 0;
-  if (next !== null) { const until = next - now; if (until < span) start = Math.max(0, until + 130); }
+  if (next !== null) { const until = next - now; if (until < span) start = Math.max(0, until + 220); }
   const wire = App.mode !== 'serial';
   steps.forEach(([b, note], i) => setTimeout(() => ingest(b, { note: wire ? note : note + ' (yerel)', wire }), start + i * 170));
   toast(App.mode === 'serial' ? 'Hatalar yerel olarak çözücüye enjekte ediliyor (karta gönderilmez)' : 'Hata enjekte ediliyor: CRC, çöp, BOYUT, yarım paket');
@@ -1795,6 +2322,7 @@ function injectErrors() {
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (e.key === 'h' || e.key === 'H') { e.preventDefault(); injectErrors(); }
+  else if (e.key === '4') { e.preventDefault(); View.toggle(); }
 });
 
 /* Komut gönderimi: LED'e tıklama ya da Tümü açık/kapalı → TIP 0x01 paketi */
