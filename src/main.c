@@ -16,7 +16,7 @@
 
 #define UART_NODE                          DT_NODELABEL(usart2)
 
-static const struct device *const p_uart     = DEVICE_DT_GET(UART_NODE);
+static const struct device *const p_uart = DEVICE_DT_GET(UART_NODE);
 
 
 static volatile uint8_t  uart_rx_tamponu[UART_TAMPON_BOYUTU] = {0};

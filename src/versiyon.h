@@ -1,8 +1,23 @@
 #define MAJOR   0
 #define MINOR   2
-#define BUILD   0
+#define BUILD   1
 
 #define YAZILIM_VERSIYONU = MAJOR + '.' + MINOR + '.' + BUILD;
+
+/*******************************************************************
+ * Versiyon       : v0.2.1
+ * Branch         : main
+ * Kullanilan SDK : Zephyr RTOS v4.5.0 (Zephyr SDK 1.0.1)
+ * Kullanilan IDE : Visual Studio Code
+ *=================================================================
+* Yazar           : Hasan Basri SOYLU
+* Tarih           : 14.12.2026
+*==================================================================
+* Aciklama        : - README v0.2.0 yapisina gore guncellendi: dort LED,
+*                     kanal yapisi, yonlendirme tablosu, LED cevabi
+*                     (TIP 0x02) ve 250 ms cevresel periyot anlatildi.
+*                   - main.c'de p_uart tanimindaki hizalama duzeltildi.
+*******************************************************************/
 
 /*******************************************************************
  * Versiyon       : v0.2.0

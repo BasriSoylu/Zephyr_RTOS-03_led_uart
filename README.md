@@ -1,6 +1,6 @@
 # 03_led_uart: Zephyr RTOS ile UART üzerinden LED kontrolü
 
-STM32F407 Discovery kartında Zephyr RTOS ile iki thread'li bir uygulama. Bilgisayardaki HTML arayüzü UART üzerinden karta komut paketi gönderir, kart LED'i yakar/söndürür ve 100 ms'de bir kendi durumunu arayüze geri bildirir.
+STM32F407 Discovery kartında Zephyr RTOS ile iki thread'li bir uygulama. Bilgisayardaki HTML arayüzü UART üzerinden karta komut paketi gönderir. Kart dört LED'i komuta göre yakar/söndürür, komutu bir cevap paketiyle onaylar ve 250 ms'de bir kendi durumunu arayüze geri bildirir.
 
 Sunumun üç konusu:
 
@@ -30,23 +30,25 @@ Kartın ST-Link USB'si yalnızca yükleme ve debug için kullanılır. ST-Link'i
 ```
   PC (HTML, Web Serial)
         │  ▲
-  komut │  │ çevresel durum (100 ms)
+  komut │  │ LED cevabı (TIP 0x02), çevresel durum (250 ms)
         ▼  │
-  ┌─────────────── usart2 (PA2/PA3) ───────────────┐
-  │ RX kesmesi ──▶ döngüsel tampon (256 bayt)      │
-  │                     │                          │
-  │               uart_thread                      │
-  │   paket yakala (durum makinesi) ──▶ CRC kontrol│
-  │   LED komutunu çöz ──▶ flag                    │
-  │                          │                     │
-  │                    yesil_led_thread ──▶ PD12   │
-  └────────────────────────────────────────────────┘
+  ┌──────────────── usart2 (PA2/PA3) ─────────────────┐
+  │ RX kesmesi ──▶ döngüsel tampon (256 bayt)         │
+  │                     │                             │
+  │                uart_thread                        │
+  │   protokol_bayt_isle   (durum makinesi + CRC)     │
+  │   haberlesme_paket_yonlendir   (TIP tablosu)      │
+  │   led_komut_isle ──▶ flag + cevap paketi          │
+  │                        │                          │
+  │            led_kontrol_thread ──▶ PD12..PD15      │
+  └───────────────────────────────────────────────────┘
 ```
 
 Bir LED komutunun izlediği yol:
 
 ```
-kesme → döngüsel tampon → protokol_bayt_isle → protokol_led_komut_coz → flag → LED thread'i → pin
+kesme → döngüsel tampon → protokol_bayt_isle → haberlesme_paket_yonlendir → led_komut_isle → flag → led_kontrol_thread → pinler
+                                                                                  └→ cevap paketi → uart_paket_gonder → PC
 ```
 
 ---
@@ -55,20 +57,23 @@ kesme → döngüsel tampon → protokol_bayt_isle → protokol_led_komut_coz �
 
 ### Oluşturma
 
-İki thread de `K_THREAD_DEFINE` ile oluşturuldu (`src/main.c`):
+İki thread de `K_THREAD_DEFINE` ile, her biri kendi modülünde oluşturuldu. Stack, öncelik ve uyuma süreleri tek yerde, `src/gorev_konf.h` içinde durur:
 
 ```c
-K_THREAD_DEFINE(yesil_led_task, YESIL_LED_STACK_BOYUTU, yesil_led_thread, NULL, NULL, NULL, YESIL_LED_ONCELIK, 0, 0);
-K_THREAD_DEFINE(uart_task     , UART_TASK_STACK_BOYUTU, uart_thread     , NULL, NULL, NULL, UART_TASK_ONCELIK, 0, 0);
+/* src/led_kontrol.c */
+K_THREAD_DEFINE(led_kontrol_task, LED_KONTROL_STACK_BOYUTU, led_kontrol_thread, NULL, NULL, NULL, LED_KONTROL_ONCELIK, 0, 0);
+
+/* src/main.c */
+K_THREAD_DEFINE(uart_task       , UART_TASK_STACK_BOYUTU  , uart_thread       , NULL, NULL, NULL, UART_TASK_ONCELIK  , 0, 0);
 ```
 
 | Parametre | Anlamı |
 |---|---|
-| `yesil_led_task` | Thread'in adı (tırnaksız; debug'da bu adla görünür) |
-| `YESIL_LED_STACK_BOYUTU` | Stack boyutu, bayt |
-| `yesil_led_thread` | Thread'in çalıştıracağı fonksiyon |
+| `led_kontrol_task` | Thread'in adı (tırnaksız; debug'da bu adla görünür) |
+| `LED_KONTROL_STACK_BOYUTU` | Stack boyutu, bayt |
+| `led_kontrol_thread` | Thread'in çalıştıracağı fonksiyon |
 | `NULL, NULL, NULL` | Fonksiyona verilen üç parametre (kullanılmıyor) |
-| `YESIL_LED_ONCELIK` | Öncelik (küçük sayı = yüksek öncelik) |
+| `LED_KONTROL_ONCELIK` | Öncelik (küçük sayı = yüksek öncelik) |
 | `0` | Seçenekler (yok) |
 | `0` | Başlama gecikmesi, ms (hemen başlar) |
 
@@ -78,17 +83,18 @@ K_THREAD_DEFINE(uart_task     , UART_TASK_STACK_BOYUTU, uart_thread     , NULL, 
 
 | Thread | Stack | Öncelik | Uyuma | Görevi |
 |---|---|---|---|---|
-| `yesil_led_task` | 1024 bayt | 5 | 50 ms | Flag'e bakıp LED'i yakar/söndürür |
-| `uart_task` | 1024 bayt | 5 | 10 ms | Tamponu okur, paket çözer, 100 ms'de bir durum gönderir |
+| `led_kontrol_task` | 1024 bayt | 5 | 50 ms | Flag'e bakıp dört LED'i yakar/söndürür |
+| `uart_task` | 1024 bayt | 5 | 10 ms | Tamponu okur, paket çözer, cevap ve 250 ms'de bir durum gönderir |
 | `main` | (Zephyr varsayılanı) | 0 | 1000 ms | Yalnızca uyur |
 
 - **Neden eşit öncelik?** İki thread de zamanının çoğunu `k_msleep` ile uyuyarak geçirir. Uyuyan thread işlemciyi bırakır, bu yüzden biri diğerini aç bırakmaz.
 - **Dikkat:** Eşit öncelikte Zephyr thread'ler arasında zaman paylaştırmaz. Thread'lerden biri uyumadan sonsuz döngüde kalırsa diğeri hiç çalışamaz. Aynı şekilde `main` (öncelik 0) uyumadan dönseydi öncelik 5'teki thread'ler hiç çalışamazdı.
-- **Neden 1024 bayt?** Thread'lerin yerel değişkenleri küçük: en büyükleri UART thread'inde 39 baytlık paket tamponu ve 40 baytlık paket struct'ı. 1024 bayt bu iş için bol bir pay bırakır. Gerçek kullanım ölçülmedi; Zephyr'in thread analyzer'ı (`CONFIG_THREAD_ANALYZER`) ile ölçülebilir.
+- **Neden 1024 bayt?** Thread'lerin yerel değişkenleri küçük: en büyükleri UART thread'indeki kanal yapısı (çözücü tamponu + son paket) ve cevap paketi, toplamı birkaç yüz baytı geçmez. 1024 bayt bu iş için bol bir pay bırakır.
+- **Ölçüm:** `prj.conf`'ta `CONFIG_INIT_STACKS=y` açık. Zephyr açılışta her stack'i `0xAA` ile doldurur; debug'da bu desenin ne kadarının ezildiğine bakılarak gerçek kullanım görülebilir. Ölçüm henüz yapılmadı.
 
 ### Thread'ler arası haberleşme: flag
 
-UART thread'i çözdüğü LED komutunu bir değişkene yazar, LED thread'i oradan okur:
+UART thread'i (`led_komut_isle` üzerinden) çözdüğü LED komutunu bir değişkene yazar, LED thread'i oradan okur. Değişken `src/led_kontrol.c` içinde `static`'tir, yani dışarıdan yalnızca `led_komut_isle` ile değiştirilebilir:
 
 ```c
 static volatile uint32_t led_istenen_durum_u32 = 0U;
@@ -96,7 +102,7 @@ static volatile uint32_t led_istenen_durum_u32 = 0U;
 
 - `volatile`: Derleyici, LED thread'inde bu değişkeni değiştiren bir satır görmediği için değeri bir kez okuyup hep o kopyayı kullanabilir. `volatile` her seferinde bellekten okumayı zorunlu kılar.
 - `uint32_t`: Cortex-M4'te hizalı 32 bitlik okuma/yazma tek komuttur ve yarıda kesilemez. Okuyan thread hiçbir zaman yarım yazılmış bir değer görmez.
-- Seçim nedeni: Semafor henüz derste görülmediği için flag + polling seçildi. LED thread'i 50 ms'de bir uyanıp flag'e bakar.
+- Seçim nedeni: Semafor henüz derste görülmediği için flag + polling seçildi. LED thread'i 50 ms'de bir uyanıp flag'e bakar; bu yüzden komut LED'e en geç 50 ms sonra yansır.
 
 ---
 
@@ -137,7 +143,7 @@ Zincir: `led0` (takma ad) → `green_led_4` (düğüm) → `gpiod` pin 12 → `0
 - **Takma ad (`aliases`)** bütün kartlarda ortaktır: her kart "birinci LED'im" için `led0` tanımlar. `DT_ALIAS(led0)` yazan kod değiştirilmeden her kartta derlenir.
 - **Etiket (`green_led_4`)** karta özeldir.
 
-C tarafında:
+C tarafında (`src/led_kontrol.c`; turuncu, kırmızı ve mavi LED'ler `led1`, `led2`, `led3` ile aynı şekilde):
 
 ```c
 #define LED_YESIL_NODE   DT_ALIAS(led0)
@@ -205,7 +211,7 @@ Her indekse yalnızca bir tarafın yazması sayesinde kilit (mutex) gerekmez.
 
 | Alan | Değerler |
 |---|---|
-| TIP | `0x01` LED komut (PC → kart), `0x02` LED durum (kart → PC), `0x03` çevresel durum (kart → PC) |
+| TIP | `0x01` LED komut (PC → kart), `0x02` LED cevabı (kart → PC), `0x03` çevresel durum (kart → PC) |
 | KAYNAK | `0x01` PC, `0x02` kart |
 | CRC | CRC-16/KERMIT (`crc16_ccitt(0x0000, ...)`), BOYUT'tan VERİ sonuna kadar, little-endian |
 
@@ -226,9 +232,38 @@ VERİ `0x00000001` (bit 0 = yeşil), CRC `0x7CA2`. İkisi de little-endian oldu�
   - CRC tutmazsa paket reddedilir.
 - **Çözme (`protokol_led_komut_coz`):** TIP, KAYNAK ve BOYUT kontrol edilir, VERİ `sys_get_le32` ile `uint32_t`'ye çevrilir ve yalnızca LED bitleri (`0x0F`) geçirilir.
 
-### Çevresel durum paketi (28 bayt VERİ, 100 ms'de bir)
+### Kanal: çözücünün durumu kimde?
 
-Gönderme zamanı `k_uptime_get()` ile ölçülür: gönderimden sonra bir sonraki hedef `şimdi + 100 ms` olur. Thread 10 ms'de bir uyandığı için her gönderim 0-10 ms gecikebilir. Arayüzde ölçülen aralık bununla uyumlu: ortalama 104 ms, en az 100, en çok 108 ms.
+Durum makinesinin yarım kalmış paketi ve tamponu `PROTOKOL_kanal_t` yapısında durur. Bu yapıyı `protokol.c` değil, onu kullanan thread tutar ve işaretçisini verir:
+
+```c
+PROTOKOL_kanal_t uart2_kanal_st = {0};     /* uart_thread'in yerel değişkeni */
+
+protokol_bayt_isle(&uart2_kanal_st, okunan_bayt_u8, d_simdi_ms_s64);
+```
+
+STM32 HAL'daki `huart2` gibi düşünülebilir: aynı fonksiyonlar her UART için çalışır, hangi UART'a ait oldukları verilen yapıdan anlaşılır. İleride ikinci bir UART eklenirse ona ikinci bir kanal açılır, `protokol.c` değişmez. Kanalın `paket_st` alanına yalnızca CRC'si tutan, tamamlanmış paket yazılır; bozuk bir paket son iyi paketi ezmez.
+
+### Yönlendirme: paket tipi tablosu (`haberlesme_yoneticisi`)
+
+Tamamlanan paket TIP alanına göre bir işleyici fonksiyona gönderilir. Hangi tipin hangi fonksiyona gittiği `src/haberlesme_yoneticisi_konf.h` içindeki tablodadır:
+
+```c
+#define HABERLESME_TABLOSU { {(uint8_t)PROTOKOL_TIP_LED_KOMUT, (uint8_t)LED_BILGI_PAKETI_BOYUTU, led_komut_isle }, \
+                           /*{ tip                           , beklenen boyut                   , isleyici     } */ }
+```
+
+- `haberlesme_paket_yonlendir` tabloda TIP'i arar, BOYUT beklenenle aynıysa işleyiciyi fonksiyon işaretçisiyle çağırır. TIP tabloda yoksa `-ENOTSUP`, BOYUT tutmazsa `-EMSGSIZE` döner.
+- Yeni bir komut eklemek için tabloya bir satır ve bir işleyici fonksiyon yazmak yeterlidir; `uart_thread` ve `protokol.c` değişmez.
+- **İşleyici göndermez, cevabı doldurur.** İşleyici bir cevap paketi hazırlar ve `HABERLESME_CEVAP_HAZIR` döner; paketi UART'a `uart_thread` gönderir. Böylece UART'a yalnızca tek bir thread yazar ve iki thread'in gönderdiği baytların birbirine karışmasını önlemek için kilit (mutex) gerekmez.
+
+### LED cevabı (TIP 0x02)
+
+`led_komut_isle` komutu kabul edince aynı 4 baytlık biçimde bir cevap döner: VERİ, kartın **kabul ettiği** LED bitleridir (maske uygulanmış hâli). Bu bir onaydır ("komutun ulaştı"). LED'lerin **gerçek** pin durumu ise çevresel durum paketindeki kart üstü bitlerinden okunur, çünkü LED thread'i komutu en geç 50 ms sonra uygular.
+
+### Çevresel durum paketi (28 bayt VERİ, 250 ms'de bir)
+
+Gönderme zamanı `k_uptime_get()` ile ölçülür: gönderimden sonra bir sonraki hedef `şimdi + 250 ms` olur. Thread 10 ms'de bir uyandığı için her gönderim 0-10 ms gecikebilir. (Periyot 100 ms iken arayüzde ölçülen aralık bununla uyumluydu: en az 100, en çok 108 ms.)
 
 | Alan | İçerik |
 |---|---|
@@ -242,11 +277,12 @@ Saat açık olması sürücünün çalıştığını göstermez. Bu yüzden RCC 
 
 ## 7. Arayüz
 
-`arayuz/` klasöründeki HTML dosyası Chrome veya Edge'de açılır (Web Serial API). Kütüphane gerektirmez.
+`arayuz/guncel_arayuz.html` Chrome veya Edge'de açılır (Web Serial API). Kütüphane gerektirmez. (`arayuz/index.html` ilk sürümdür.)
 
-- Kartın çizimi: LED'ler kartın gönderdiği bitlere göre yanar.
+- Kartın çizimi: dört LED kartın gönderdiği bitlere göre yanar; LED'lere tıklanarak ya da hepsini yak/söndür düğmeleriyle komut gönderilir.
 - Blok şeması: RCC bitlerine göre çevre birimlerin durumu (kapalı / saat açık / sürücü hazır / hazır değil).
 - Son paketin renkli hex dökümü ve alan alan çözümü.
+- "Hafıza" sekmesi: thread'lerin stack kullanımını ve bellek düzenini gösterecek. Arayüz tarafı hazır, kartın göndereceği paketler (TIP `0x04` görev bilgisi, `0x05` bellek düzeni) henüz yazılmadı.
 
 ![Paket dökümü](gorseller/paket_dokumu.png)
 
@@ -256,11 +292,16 @@ Saat açık olması sürücünün çalıştığını göstermez. Bu yüzden RCC 
 
 | Dosya | İçerik |
 |---|---|
-| `src/main.c` | Thread'ler, UART kesmesi ve döngüsel tampon, LED kontrolü |
-| `src/protokol.c/.h` | Paket oluşturma, yakalama (durum makinesi) ve çözme |
+| `src/main.c` | UART thread'i, UART kesmesi ve döngüsel tampon, paket gönderme, `main` |
+| `src/led_kontrol.c/.h` | LED thread'i, LED pinleri, LED komut işleyicisi (`led_komut_isle`) |
+| `src/gorev_konf.h` | Thread'lerin stack boyutu, önceliği ve uyuma süreleri |
+| `src/protokol.c/.h` | Paket yapısı, paket oluşturma, yakalama (durum makinesi) ve kanal yapısı |
+| `src/paket_icerikleri.h` | VERİ alanlarının içerikleri (LED bitleri, çevresel durum) |
+| `src/haberlesme_yoneticisi.c/.h` | Paketi TIP'e göre işleyiciye yönlendirir |
+| `src/haberlesme_yoneticisi_konf.h` | TIP → işleyici tablosu |
 | `src/cevresel.c/.h` | RCC yazmaçlarını, LED pinlerini ve sürücü durumlarını toplar |
 | `src/versiyon.h` | Sürüm notları |
-| `prj.conf` | Kconfig ayarları (GPIO, UART kesmesi, CRC, `-O0`) |
+| `prj.conf` | Kconfig ayarları (GPIO, UART kesmesi, CRC, `-O0`, stack doldurma) |
 | `arayuz/` | HTML arayüz |
 
 ## 9. Derleme ve yükleme
@@ -274,5 +315,7 @@ Zephyr v4.5.0, Zephyr SDK 1.0.1, VS Code + Cortex-Debug.
 
 ## 10. Durum
 
-- Çalışan: iki thread, kesmeli UART okuma, çevresel durum paketi, paket yakalama ve CRC kontrolü, arayüzden yeşil LED kontrolü.
-- Sırada: diğer üç LED, LED durum cevap paketi, buton (PA0), `app.overlay` ile harici bir LED eklemek.
+Sürüm v0.2.0.
+
+- Çalışan: iki thread, kesmeli UART okuma, paket yakalama ve CRC kontrolü, tablo ile yönlendirme, arayüzden dört LED kontrolü, LED cevap paketi (TIP 0x02), 250 ms'de bir çevresel durum paketi.
+- Sırada: UART kodunu `main.c`'den ayrı bir modüle taşımak, "Hafıza" sekmesi için görev bilgisi paketi (TIP 0x04/0x05), buton (PA0), `app.overlay` ile harici bir LED eklemek.
